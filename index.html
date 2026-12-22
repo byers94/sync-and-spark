@@ -1,0 +1,3355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0D1B16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sync & Spark" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230D1B16'/%3E%3Cpath d='M52 86C52 86 24 68 24 48C24 37 32 30 42 30C49 30 55 34 58 40C61 34 67 30 74 30C84 30 92 37 92 48C92 68 64 86 64 86H52Z' fill='%2334A879' opacity='0.92'/%3E%3Cpath d='M72 96C72 96 46 79 46 60C46 50 53 43 62 43C68 43 74 47 77 52C80 47 86 43 92 43C101 43 108 50 108 60C108 79 82 96 82 96H72Z' fill='%23F27A6B' opacity='0.9'/%3E%3Cpath d='M95 22L98 30L106 33L98 36L95 44L92 36L84 33L92 30Z' fill='%23EAB308'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230D1B16'/%3E%3Cpath d='M52 86C52 86 24 68 24 48C24 37 32 30 42 30C49 30 55 34 58 40C61 34 67 30 74 30C84 30 92 37 92 48C92 68 64 86 64 86H52Z' fill='%2334A879' opacity='0.92'/%3E%3Cpath d='M72 96C72 96 46 79 46 60C46 50 53 43 62 43C68 43 74 47 77 52C80 47 86 43 92 43C101 43 108 50 108 60C108 79 82 96 82 96H72Z' fill='%23F27A6B' opacity='0.9'/%3E%3Cpath d='M95 22L98 30L106 33L98 36L95 44L92 36L84 33L92 30Z' fill='%23EAB308'/%3E%3C/svg%3E" />
+  <title>Sync & Spark — Couples Connection</title>
+
+  <!-- Firebase Compat SDKs (App + Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
+  <!-- Fonts: Fraunces (warm editorial serif) + Plus Jakarta Sans (clean warm sans) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            display: ['Fraunces', 'Georgia', 'serif']
+          },
+          colors: {
+            forest: {
+              bg: '#0D1B16',
+              deep: '#11221B',
+              card: '#162A22',
+              elevated: '#1C352B',
+              hover: '#224034'
+            },
+            lush: {
+              DEFAULT: '#34A879',
+              dark: '#2E8B67',
+              light: '#4CAF82',
+              glow: '#6AD4A5'
+            },
+            coral: {
+              DEFAULT: '#F27A6B',
+              dark: '#D95F51',
+              soft: 'rgba(242, 122, 107, 0.16)'
+            },
+            blush: {
+              DEFAULT: '#F08CA8',
+              soft: 'rgba(240, 140, 168, 0.16)'
+            },
+            gold: {
+              DEFAULT: '#EAB308',
+              soft: 'rgba(234, 179, 8, 0.16)'
+            },
+            cream: '#F4F1EA',
+            sage: {
+              text: '#A8C2B5',
+              muted: '#7E9C8D',
+              border: 'rgba(167, 215, 187, 0.16)'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      background-color: #0D1B16;
+      color: #F4F1EA;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .ambient-forest {
+      background-color: #0D1B16;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(52, 168, 121, 0.18) 0%, transparent 45%),
+        radial-gradient(circle at 88% 18%, rgba(242, 122, 107, 0.11) 0%, transparent 42%),
+        radial-gradient(circle at 50% 92%, rgba(234, 179, 8, 0.08) 0%, transparent 50%);
+      background-attachment: fixed;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-bottom { padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px)); }
+    .nav-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .card-cozy {
+      background-color: #162A22;
+      border: 1px solid rgba(167, 215, 187, 0.16);
+      box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.45);
+    }
+    .card-elevated {
+      background-color: #1C352B;
+      border: 1px solid rgba(167, 215, 187, 0.16);
+    }
+    #doodleCanvas {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: crosshair;
+      background-color: #12241D;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeSlideUp 0.22s ease-out forwards; }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col items-center ambient-forest text-cream">
+
+  <!-- App Shell -->
+  <div id="appShell" class="w-full max-w-md min-h-screen flex flex-col relative ambient-forest shadow-[0_0_50px_rgba(0,0,0,0.65)]">
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 bg-forest-bg/85 backdrop-blur-md border-b border-sage-border px-4 pt-3 pb-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-lush via-lush-dark to-coral flex items-center justify-center text-cream font-display font-bold text-base shadow-md shrink-0">S</span>
+            <h1 id="headerTitle" class="font-display font-bold text-lg text-cream truncate tracking-tight">Sync & Spark</h1>
+          </div>
+          <div class="flex items-center gap-1.5 mt-0.5 pl-10">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-coral"></span>
+            <span id="syncLabel" class="text-[11px] font-medium text-sage-text">Pass-the-Phone Mode</span>
+          </div>
+        </div>
+
+        <!-- Active Partner Switcher & Lock -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="flex items-center bg-forest-card p-1 rounded-2xl border border-sage-border shadow-sm">
+            <button id="switchP1" onclick="switchPartner('p1')" class="px-2.5 py-1 rounded-xl text-xs font-bold transition truncate max-w-[74px]">Raleigh</button>
+            <button id="switchP2" onclick="switchPartner('p2')" class="px-2.5 py-1 rounded-xl text-xs font-bold transition truncate max-w-[74px]">Scotti</button>
+          </div>
+          <button id="lockBtn" onclick="lockApp()" class="hidden p-2 rounded-xl bg-forest-card border border-sage-border text-lush-light hover:bg-forest-elevated transition" title="Lock App">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main id="mainContent" class="flex-1 px-4 pt-4 safe-bottom space-y-5 overflow-x-hidden"></main>
+
+    <!-- Bottom Navigation -->
+    <nav id="bottomNav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-forest-card/95 backdrop-blur-md border-t border-sage-border px-2 pt-2 pb-2 nav-safe shadow-[0_-8px_28px_rgba(0,0,0,0.45)]">
+      <div id="bottomNavInner" class="flex items-center justify-around"></div>
+    </nav>
+  </div>
+
+  <!-- Quick Add Custom Prompt Modal -->
+  <div id="customPromptModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-3">
+    <div class="w-full max-w-md bg-forest-card rounded-3xl p-5 shadow-2xl border border-sage-border space-y-4 animate-in">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-lg text-cream">Add Custom Prompt</h3>
+          <p class="text-xs text-sage-text">Drop your own question or statement into the deck</p>
+        </div>
+        <button onclick="closeCustomPromptModal()" class="p-2 rounded-xl bg-forest-elevated text-sage-text hover:text-cream">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-sage-text mb-1">Mode</label>
+            <select id="customPromptMode" onchange="onCustomModalModeChange()" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2.5 text-sm text-cream focus:outline-none focus:ring-2 focus:ring-lush">
+              <option value="daily">Daily Question</option>
+              <option value="decks">Conversation Deck</option>
+              <option value="games">Who's More Likely</option>
+              <option value="quizzes">Alignment Quiz</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-sage-text mb-1">Category</label>
+            <select id="customPromptCategory" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2.5 text-sm text-cream focus:outline-none focus:ring-2 focus:ring-lush"></select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-sage-text mb-1">Your Question or Statement</label>
+          <textarea id="customPromptText" rows="3" placeholder="e.g. What's a small weekend ritual you'd love for us to start?" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2.5 text-sm text-cream placeholder-sage-muted focus:outline-none focus:ring-2 focus:ring-lush resize-none"></textarea>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeCustomPromptModal()" class="flex-1 py-2.5 rounded-xl bg-forest-elevated text-sage-text text-sm font-semibold">Cancel</button>
+        <button onclick="saveCustomPrompt()" class="flex-1 py-2.5 rounded-xl bg-lush hover:bg-lush-light text-forest-bg text-sm font-bold shadow-sm">Save Prompt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Special Date Modal -->
+  <div id="specialDateModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-3">
+    <div class="w-full max-w-md bg-forest-card rounded-3xl p-5 shadow-2xl border border-sage-border space-y-4 animate-in">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-lg text-cream">Add Special Date</h3>
+          <p class="text-xs text-sage-text">Count down to a date night, trip, or milestone</p>
+        </div>
+        <button onclick="closeSpecialDateModal()" class="p-2 rounded-xl bg-forest-elevated text-sage-text hover:text-cream">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-sage-text mb-1">Emoji</label>
+          <div id="dateEmojiPicker" class="flex items-center gap-2 flex-wrap"></div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-sage-text mb-1">Event Title</label>
+          <input id="specialDateTitleInput" type="text" placeholder="e.g. Red Rocks Concert, Weekend in Breck..." class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2.5 text-sm text-cream placeholder-sage-muted focus:outline-none focus:ring-2 focus:ring-lush" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-sage-text mb-1">Date</label>
+          <input id="specialDatePickerInput" type="date" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2.5 text-sm text-cream focus:outline-none focus:ring-2 focus:ring-lush" />
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeSpecialDateModal()" class="flex-1 py-2.5 rounded-xl bg-forest-elevated text-sage-text text-sm font-semibold">Cancel</button>
+        <button onclick="saveSpecialDate()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-lush to-lush-dark text-forest-bg text-sm font-bold shadow-sm">Save Date</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Doodle Full-Size Preview Modal -->
+  <div id="doodlePreviewModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md bg-forest-card rounded-3xl p-4 shadow-2xl border border-sage-border space-y-3 animate-in">
+      <div class="flex items-center justify-between">
+        <div>
+          <p id="doodlePreviewSender" class="text-xs font-extrabold uppercase tracking-wider text-lush-light"></p>
+          <p id="doodlePreviewTime" class="text-[11px] text-sage-text"></p>
+        </div>
+        <button onclick="closeDoodlePreviewModal()" class="p-2 rounded-xl bg-forest-elevated text-sage-text hover:text-cream">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="rounded-2xl overflow-hidden border border-sage-border bg-[#12241D]">
+        <img id="doodlePreviewImg" src="" alt="Saved doodle note" class="w-full h-auto block" />
+      </div>
+      <p id="doodlePreviewCaption" class="text-sm font-semibold text-cream text-center"></p>
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeDoodlePreviewModal()" class="flex-1 py-2.5 rounded-xl bg-forest-elevated text-cream text-xs font-bold">Close</button>
+        <button id="doodlePreviewDeleteBtn" onclick="" class="px-4 py-2.5 rounded-xl bg-coral-soft border border-coral/30 text-coral hover:bg-coral/25 text-xs font-bold">Delete Note</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Open Partner Picker Overlay -->
+  <div id="welcomePartnerOverlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center ambient-forest text-cream p-6">
+    <div class="w-full max-w-xs card-cozy rounded-3xl p-6 text-center space-y-6 animate-in">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-lush via-lush-dark to-coral flex items-center justify-center text-3xl font-display font-bold shadow-lg text-cream">S</div>
+      <div class="space-y-1.5">
+        <h2 id="welcomeOverlayTitle" class="font-display font-bold text-2xl text-cream">Welcome to Sync & Spark</h2>
+        <p class="text-xs text-sage-text leading-relaxed">Who's opening this? Tap your name once so this phone knows who's answering.</p>
+      </div>
+      <div class="space-y-2.5">
+        <button id="welcomeBtnP1" onclick="selectDevicePartner('p1')" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-lush to-lush-dark text-forest-bg font-display font-bold text-lg shadow-md active:scale-95 transition">Raleigh</button>
+        <button id="welcomeBtnP2" onclick="selectDevicePartner('p2')" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-coral to-blush text-forest-bg font-display font-bold text-lg shadow-md active:scale-95 transition">Scotti</button>
+      </div>
+      <p class="text-[11px] text-sage-muted">You can always switch partners in the top bar for pass-the-phone play.</p>
+    </div>
+  </div>
+
+  <!-- Privacy PIN Lock Overlay -->
+  <div id="pinOverlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center ambient-forest text-cream p-6">
+    <div class="w-full max-w-xs text-center space-y-6">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-lush to-coral flex items-center justify-center text-2xl font-display font-bold shadow-lg text-cream">S</div>
+      <div>
+        <h2 id="pinTitle" class="font-display font-bold text-xl">Sync & Spark</h2>
+        <p class="text-xs text-sage-text mt-1">Enter your 4-digit passcode</p>
+      </div>
+      <div id="pinDots" class="flex justify-center gap-3 py-2">
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-sage-text/50"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-sage-text/50"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-sage-text/50"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-sage-text/50"></span>
+      </div>
+      <p id="pinError" class="text-xs text-coral h-4"></p>
+      <div class="grid grid-cols-3 gap-3">
+        <button onclick="pressPinKey('1')" class="h-14 rounded-2xl bg-forest-card border border-sage-border hover:bg-forest-elevated text-xl font-bold active:scale-95 transition">1</button>
+        <button onclick="pressPinKey('2')" class="h-14 rounded-2xl bg-forest-card border border-sage-border hover:bg-forest-elevated text-xl font-bold active:scale-95 transition">2</button>
+        <button onclick="pressPinKey('3')" class="h-14 rounded-2xl bg-forest-card border border-sage-border hover:bg-forest-elevated text-xl font-bold active:scale-95 transition">3</button>
+        <button onclick="pressPinKey('4')" class="h-14 rounded-2xl bg-forest-card border border-sage-border hover:bg-forest-elevated text-xl font-bold active:scale-95 transition">4</button>
+        <button onclick="pressPinKey('5')" class="h-14 rounded-2xl bg-forest-card border border-sage-border hover:bg-forest-elevated text-xl font-bold active:scale-95 transition">5</button>
+        <button onclick="pressPinKey('6')" class="h-14 rounded-2xl bg-forest-card border border-sage-border hover:bg-forest-elevated text-xl font-bold active:scale-95 transition">6</button>
+        <button onclick="pressPinKey('7')" class="h-14 rounded-2xl bg-forest-card border border-sage-border hover:bg-forest-elevated text-xl font-bold active:scale-95 transition">7</button>
+        <button onclick="pressPinKey('8')" class="h-14 rounded-2xl bg-forest-card border border-sage-border hover:bg-forest-elevated text-xl font-bold active:scale-95 transition">8</button>
+        <button onclick="pressPinKey('9')" class="h-14 rounded-2xl bg-forest-card border border-sage-border hover:bg-forest-elevated text-xl font-bold active:scale-95 transition">9</button>
+        <div></div>
+        <button onclick="pressPinKey('0')" class="h-14 rounded-2xl bg-forest-card border border-sage-border hover:bg-forest-elevated text-xl font-bold active:scale-95 transition">0</button>
+        <button onclick="pressPinKey('back')" class="h-14 rounded-2xl bg-forest-deep border border-sage-border hover:bg-forest-elevated text-sm font-bold active:scale-95 transition">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-forest-elevated border border-lush/40 text-cream text-xs font-semibold shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 max-w-[90vw] text-center"></div>
+
+  <script>
+    /*************************************************************************
+     * 1. CONSTANTS: VIBE PINGS, DOODLE PALETTE, CATEGORIES & BUILT-IN DECKS
+     *    (Cozy Dark Forest Green + Lush Emerald + Warm Coral & Blush Pink)
+     *************************************************************************/
+    const VIBE_PRESETS = [
+      { id: 'thinking', emoji: '💚', text: 'Thinking of you' },
+      { id: 'miss', emoji: '❤️', text: 'Miss you' },
+      { id: 'luck', emoji: '✨', text: 'Good luck today' },
+      { id: 'cantwait', emoji: '🌙', text: "Can't wait to see you" },
+      { id: 'coffee', emoji: '☕', text: 'Coffee on my mind' }
+    ];
+
+    const DATE_EMOJIS = ['❤️', '🌿', '✨', '🥂', '✈️', '🕯️', '🎵', '💚', '⛰️', '🌙'];
+
+    const DOODLE_CANVAS_BG = '#12241D';
+
+    const DOODLE_COLORS = [
+      { id: 'lush', hex: '#34A879', label: 'Lush Green' },
+      { id: 'coral', hex: '#F27A6B', label: 'Warm Coral' },
+      { id: 'pink', hex: '#F08CA8', label: 'Soft Pink' },
+      { id: 'red', hex: '#E53E3E', label: 'Classic Red' },
+      { id: 'gold', hex: '#EAB308', label: 'Warm Gold' },
+      { id: 'ivory', hex: '#F8FAFC', label: 'Ivory White' },
+      { id: 'eraser', hex: DOODLE_CANVAS_BG, label: 'Eraser' }
+    ];
+
+    const DOODLE_SIZES = [
+      { id: 'S', px: 3 },
+      { id: 'M', px: 6 },
+      { id: 'L', px: 12 }
+    ];
+
+    const CATEGORIES = {
+      playful: {
+        id: 'playful',
+        name: 'Light & Playful',
+        desc: 'Fun hypotheticals, laughs, and easy banter',
+        badge: 'bg-gold-soft text-amber-300 border border-amber-400/20',
+        defaultOn: true
+      },
+      gettingToKnow: {
+        id: 'gettingToKnow',
+        name: 'Getting to Know You',
+        desc: 'Stories, quirks, favorites, and everyday life',
+        badge: 'bg-lush/20 text-lush-glow border border-lush/25',
+        defaultOn: true
+      },
+      values: {
+        id: 'values',
+        name: 'Values & Lifestyle',
+        desc: 'Priorities, habits, rhythms, and how we live',
+        badge: 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/20',
+        defaultOn: true
+      },
+      faith: {
+        id: 'faith',
+        name: 'Faith & Spirituality',
+        desc: 'Beliefs, church rhythms, gratitude, and purpose',
+        badge: 'bg-teal-500/15 text-teal-300 border border-teal-400/20',
+        defaultOn: true
+      },
+      deep: {
+        id: 'deep',
+        name: 'Deep & Vulnerable',
+        desc: 'Emotions, growth, lessons, and honest reflection',
+        badge: 'bg-sky-500/15 text-sky-300 border border-sky-400/20',
+        unlockLabel: 'Unlock when ready',
+        defaultOn: false
+      },
+      future: {
+        id: 'future',
+        name: 'Future & Family',
+        desc: 'Marriage vision, home life, and family goals',
+        badge: 'bg-coral-soft text-coral border border-coral/25',
+        unlockLabel: 'Unlock when ready',
+        defaultOn: false
+      },
+      intimacy: {
+        id: 'intimacy',
+        name: 'Intimacy & Physical',
+        desc: 'Affection, boundaries, and romantic intimacy',
+        badge: 'bg-blush-soft text-blush border border-blush/25',
+        unlockLabel: 'Unlock when ready',
+        defaultOn: false
+      }
+    };
+
+    const GAME_CATEGORIES = {
+      quirks: {
+        id: 'quirks',
+        name: 'Everyday Quirks',
+        desc: 'Funny daily habits, routines, and little idiosyncrasies',
+        badge: 'bg-gold-soft text-amber-300 border border-amber-400/20'
+      },
+      dateTravel: {
+        id: 'dateTravel',
+        name: 'Date Night & Travel',
+        desc: 'Road trips, restaurants, packing, and adventures',
+        badge: 'bg-lush/20 text-lush-glow border border-lush/25'
+      },
+      social: {
+        id: 'social',
+        name: 'Social & Outings',
+        desc: 'Game nights, parties, friends, and public moments',
+        badge: 'bg-teal-500/15 text-teal-300 border border-teal-400/20'
+      },
+      romance: {
+        id: 'romance',
+        name: 'Romance & Flirting',
+        desc: 'Sweet gestures, surprises, and affectionate moments',
+        badge: 'bg-blush-soft text-blush border border-blush/25'
+      },
+      chaos: {
+        id: 'chaos',
+        name: 'Chaos & Survival',
+        desc: 'Wild hypotheticals, emergencies, and comedic panic',
+        badge: 'bg-coral-soft text-coral border border-coral/25'
+      },
+      futureHome: {
+        id: 'futureHome',
+        name: 'Future & Home',
+        desc: 'Household habits, decorating, pets, and future life',
+        badge: 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/20'
+      }
+    };
+
+    const QUIZ_CATEGORIES = {
+      commConflict: {
+        id: 'commConflict',
+        name: 'Communication & Conflict',
+        desc: 'How we talk, listen, and navigate friction.',
+        badge: 'bg-lush/20 text-lush-glow border border-lush/25'
+      },
+      timePace: {
+        id: 'timePace',
+        name: 'Time, Pace & Scheduling',
+        desc: 'Planning ahead, punctuality, and recharging.',
+        badge: 'bg-gold-soft text-amber-300 border border-amber-400/20'
+      },
+      lifestyleMoney: {
+        id: 'lifestyleMoney',
+        name: 'Lifestyle & Money',
+        desc: 'Spending habits, home tidiness, and weekend style.',
+        badge: 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/20'
+      },
+      faithValues: {
+        id: 'faithValues',
+        name: 'Faith & Core Values',
+        desc: 'Shared spiritual rhythms, integrity, and priorities.',
+        badge: 'bg-teal-500/15 text-teal-300 border border-teal-400/20'
+      },
+      homeFuture: {
+        id: 'homeFuture',
+        name: 'Home, Family & Future',
+        desc: 'Roots, family traditions, and long-term vision.',
+        badge: 'bg-coral-soft text-coral border border-coral/25'
+      },
+      affectionIntimacy: {
+        id: 'affectionIntimacy',
+        name: 'Affection & Intimacy',
+        desc: 'Closeness, romance, boundaries, and emotional warmth.',
+        badge: 'bg-blush-soft text-blush border border-blush/25'
+      }
+    };
+
+    const MODE_LABELS = {
+      daily: 'Daily Question',
+      decks: 'Conversation Deck',
+      games: "Who's More Likely",
+      quizzes: 'Alignment Quiz'
+    };
+
+    const MODE_PLACEHOLDERS = {
+      daily: {
+        single: "e.g. What's a small weekend ritual you'd love for us to start?",
+        bulk: 'Paste one open-ended question per line, or JSON like:\n[{"text":"What is your ideal unhurried Sunday?","cat":"playful","mode":"daily"}]',
+        nudge: 'e.g. road trips, early dating faith talks, dry humor...'
+      },
+      decks: {
+        single: "e.g. What's a story from your childhood that still makes you laugh?",
+        bulk: 'Paste one conversation starter per line, or JSON like:\n[{"text":"What hobby would you love to try together?","cat":"gettingToKnow","mode":"decks"}]',
+        nudge: 'e.g. dinner date questions, coffee shop banter, deeper stories...'
+      },
+      games: {
+        single: "e.g. Hit snooze three times before actually getting out of bed?",
+        bulk: 'Paste one "Who is more likely to..." phrase per line, or JSON like:\n[{"text":"Overpack for a weekend trip?","cat":"dateTravel","mode":"games"}]',
+        nudge: 'e.g. road trip habits, board game competitiveness, cozy home quirks...'
+      },
+      quizzes: {
+        single: "e.g. When our schedules are busy, we plan ahead to make time for dates.",
+        bulk: 'Paste one 1-to-5 Agree/Disagree statement per line, or JSON like:\n[{"text":"I prefer talking through a disagreement the same day.","cat":"commConflict","mode":"quizzes"}]',
+        nudge: 'e.g. scheduling dates, handling stress, saving vs spending...'
+      }
+    };
+
+    const BUILTIN_PROMPTS = [
+      // Light & Playful (14)
+      { id: 'pl01', cat: 'playful', text: "If we had to win a trivia night together, which category are you carrying us in?" },
+      { id: 'pl02', cat: 'playful', text: "What's a harmless hill you are 100% willing to die on?" },
+      { id: 'pl03', cat: 'playful', text: "If we took a spontaneous weekend road trip with zero planning, what's the first snack you're grabbing at the gas station?" },
+      { id: 'pl04', cat: 'playful', text: "What song immediately turns your car into a solo concert?" },
+      { id: 'pl05', cat: 'playful', text: "If you could instantly master any slightly ridiculous skill, what would it be?" },
+      { id: 'pl06', cat: 'playful', text: "What's the funniest or most chaotic cooking fail you've ever had?" },
+      { id: 'pl07', cat: 'playful', text: "If our lives had a theme song playing when we walk into a room, what's yours?" },
+      { id: 'pl08', cat: 'playful', text: "What movie or TV show can you quote way too easily?" },
+      { id: 'pl09', cat: 'playful', text: "Are you more of a 'show up 15 minutes early' or 'rolling in right on the dot' person?" },
+      { id: 'pl10', cat: 'playful', text: "If you had to eat one comfort meal every Friday for a year, what's on the plate?" },
+      { id: 'pl11', cat: 'playful', text: "What's an unpopular opinion you have about a super popular food?" },
+      { id: 'pl12', cat: 'playful', text: "If we entered a reality competition show as a team, which one would we actually win?" },
+      { id: 'pl13', cat: 'playful', text: "What's the most impulse-driven thing you've ever bought that turned out to be totally worth it?" },
+      { id: 'pl14', cat: 'playful', text: "What's a tiny everyday inconvenience that disproportionately annoys you?" },
+
+      // Getting to Know You (14)
+      { id: 'gk01', cat: 'gettingToKnow', text: "What does a genuinely great, unhurried Sunday look like for you?" },
+      { id: 'gk02', cat: 'gettingToKnow', text: "What's a small habit or ritual in your week that keeps you grounded?" },
+      { id: 'gk03', cat: 'gettingToKnow', text: "When you're stressed or wiped out, do you prefer talking it out, getting distracted, or quiet company?" },
+      { id: 'gk04', cat: 'gettingToKnow', text: "What's a place you've traveled to—or visited locally—that still sticks with you?" },
+      { id: 'gk05', cat: 'gettingToKnow', text: "What's something you're quietly proud of that doesn't come up much in normal conversation?" },
+      { id: 'gk06', cat: 'gettingToKnow', text: "Who in your life has shaped your sense of humor the most?" },
+      { id: 'gk07', cat: 'gettingToKnow', text: "What kind of compliment actually lands with you and sticks?" },
+      { id: 'gk08', cat: 'gettingToKnow', text: "What's a hobby or interest you'd love to try together sometime?" },
+      { id: 'gk09', cat: 'gettingToKnow', text: "Are you someone who recharges around people, or do you need real solo quiet time to reset?" },
+      { id: 'gk10', cat: 'gettingToKnow', text: "What's a childhood memory that still makes you smile immediately?" },
+      { id: 'gk11', cat: 'gettingToKnow', text: "What's the best gift someone has ever given you—and why did it mean so much?" },
+      { id: 'gk12', cat: 'gettingToKnow', text: "When you're learning something new, do you read the instructions first or dive straight in?" },
+      { id: 'gk13', cat: 'gettingToKnow', text: "What's a smell, sound, or season that instantly puts you in a good mood?" },
+      { id: 'gk14', cat: 'gettingToKnow', text: "What's something about your personality that people usually misunderstand at first?" },
+
+      // Values & Lifestyle (14)
+      { id: 'vl01', cat: 'values', text: "What's a non-negotiable value you try to live by even when it's inconvenient?" },
+      { id: 'vl02', cat: 'values', text: "How do you balance working hard with actually enjoying life right now?" },
+      { id: 'vl03', cat: 'values', text: "What does a healthy, peaceful home environment feel like to you?" },
+      { id: 'vl04', cat: 'values', text: "Are you naturally more of a saver, a spender, or a 'plan ahead so we can enjoy it' person?" },
+      { id: 'vl05', cat: 'values', text: "What role do health, fitness, or being outdoors play in keeping your head clear?" },
+      { id: 'vl06', cat: 'values', text: "How do you like to handle disagreements—talk right away, or take a short breather first?" },
+      { id: 'vl07', cat: 'values', text: "What does loyalty look like to you in everyday, practical ways?" },
+      { id: 'vl08', cat: 'values', text: "What's a boundary you've learned to protect over the last few years?" },
+      { id: 'vl09', cat: 'values', text: "How important is hospitality—having friends and family over—versus keeping home as a quiet sanctuary?" },
+      { id: 'vl10', cat: 'values', text: "What's one thing you'd never want to feel rushed through in life?" },
+      { id: 'vl11', cat: 'values', text: "When you think about generosity, how do you like to show up for the people you care about?" },
+      { id: 'vl12', cat: 'values', text: "What's a quality you really admire in couples who have lasted decades?" },
+      { id: 'vl13', cat: 'values', text: "How do you feel about phones and screens during dinner or quality time together?" },
+      { id: 'vl14', cat: 'values', text: "What's something you've changed your mind about as you've gotten older?" },
+
+      // Faith & Spirituality (14)
+      { id: 'fa01', cat: 'faith', text: "How has your faith—or the way you experience God—grown or changed over the last few years?" },
+      { id: 'fa02', cat: 'faith', text: "What does a meaningful church community look like to you?" },
+      { id: 'fa03', cat: 'faith', text: "Is there a verse, hymn, or worship song that tends to anchor you when life gets heavy?" },
+      { id: 'fa04', cat: 'faith', text: "How do you naturally practice gratitude or prayer during a regular, busy week?" },
+      { id: 'fa05', cat: 'faith', text: "What does grace look like in a healthy relationship?" },
+      { id: 'fa06', cat: 'faith', text: "Where do you feel closest to God—in church, out in nature, in quiet reflection, or serving others?" },
+      { id: 'fa07', cat: 'faith', text: "How did your upbringing shape the way you view faith today?" },
+      { id: 'fa08', cat: 'faith', text: "What's a spiritual habit you'd love to build or share with a partner someday?" },
+      { id: 'fa09', cat: 'faith', text: "When you're facing a tough decision, how do you discern the right path?" },
+      { id: 'fa10', cat: 'faith', text: "What's something you're genuinely thankful for in this current season of life?" },
+      { id: 'fa11', cat: 'faith', text: "How does your faith influence the way you treat people at work or under stress?" },
+      { id: 'fa12', cat: 'faith', text: "What's a question about faith or life you're still happily wrestling with?" },
+      { id: 'fa13', cat: 'faith', text: "How do you picture faith showing up in everyday home life—not just on Sundays?" },
+      { id: 'fa14', cat: 'faith', text: "Who has been a spiritual mentor or example you really respect?" },
+
+      // Deep & Vulnerable (14 - Default OFF)
+      { id: 'dp01', cat: 'deep', text: "What makes you feel truly seen and emotionally safe with someone?" },
+      { id: 'dp02', cat: 'deep', text: "What's a lesson from a past season that made you wiser—even if it was hard to learn?" },
+      { id: 'dp03', cat: 'deep', text: "When you're feeling overwhelmed, what's one small thing a partner can do that actually helps?" },
+      { id: 'dp04', cat: 'deep', text: "Is there a fear you carry into relationships that you're actively working through?" },
+      { id: 'dp05', cat: 'deep', text: "What's something you wish people asked you more often?" },
+      { id: 'dp06', cat: 'deep', text: "How do you know when you're starting to genuinely trust someone?" },
+      { id: 'dp07', cat: 'deep', text: "What's a part of your story that shaped who you are today more than people realize?" },
+      { id: 'dp08', cat: 'deep', text: "When you feel misunderstood, what's your default instinct—lean in to explain, or pull back?" },
+      { id: 'dp09', cat: 'deep', text: "What does emotional support look like to you when there's no easy fix to a problem?" },
+      { id: 'dp10', cat: 'deep', text: "What's something you've forgiven yourself for in the last few years?" },
+      { id: 'dp11', cat: 'deep', text: "What kind of reassurance helps quiet your mind when things feel uncertain?" },
+      { id: 'dp12', cat: 'deep', text: "What's a dream you once put on the shelf that you still hope comes back around?" },
+      { id: 'dp13', cat: 'deep', text: "How can I best tell when you need space versus when you need closeness?" },
+      { id: 'dp14', cat: 'deep', text: "What's one thing you're really appreciating about the way we connect so far?" },
+
+      // Future & Family (14 - Default OFF)
+      { id: 'fu01', cat: 'future', text: "When you picture life five years from now, what feels most important to have in place?" },
+      { id: 'fu02', cat: 'future', text: "What family traditions from your childhood would you love to carry forward—or invent fresh?" },
+      { id: 'fu03', cat: 'future', text: "How do you picture balancing careers, home life, and quality time as a team?" },
+      { id: 'fu04', cat: 'future', text: "What does a great weekend look like once you're building a shared home?" },
+      { id: 'fu05', cat: 'future', text: "How do you imagine handling big holidays between both sides of the family?" },
+      { id: 'fu06', cat: 'future', text: "What kind of parent or role model do you hope to be?" },
+      { id: 'fu07', cat: 'future', text: "Where do you feel most rooted—staying near family in Colorado, or open to other places?" },
+      { id: 'fu08', cat: 'future', text: "What's a core value you'd want to be unmistakable in your future household?" },
+      { id: 'fu09', cat: 'future', text: "How do you like to make big decisions together—spreadsheets and pros/cons, or gut feel and prayer?" },
+      { id: 'fu10', cat: 'future', text: "What's a bucket-list trip or experience you'd love to share with your future spouse?" },
+      { id: 'fu11', cat: 'future', text: "How do you picture keeping romance and fun alive during busy seasons of life?" },
+      { id: 'fu12', cat: 'future', text: "What does financial teamwork look like to you in a marriage?" },
+      { id: 'fu13', cat: 'future', text: "What's one non-negotiable habit you'd want us to keep every week no matter how busy life gets?" },
+      { id: 'fu14', cat: 'future', text: "What excites you most about building a real life with the right partner?" },
+
+      // Intimacy & Physical (12 - Default OFF)
+      { id: 'in01', cat: 'intimacy', text: "What small, everyday forms of physical affection make you feel most loved?" },
+      { id: 'in02', cat: 'intimacy', text: "How do you feel about PDA—subtle hand-holding, warm hugs, or keeping affection more private?" },
+      { id: 'in03', cat: 'intimacy', text: "What helps you feel most relaxed, desired, and emotionally connected in romantic moments?" },
+      { id: 'in04', cat: 'intimacy', text: "How do you prefer to communicate about physical pacing and boundaries?" },
+      { id: 'in05', cat: 'intimacy', text: "What's a romantic gesture that instantly melts your guard?" },
+      { id: 'in06', cat: 'intimacy', text: "Do you feel more connected through lingering touch, verbal affirmation, or unhurried eye contact?" },
+      { id: 'in07', cat: 'intimacy', text: "What kind of date night atmosphere sets the best romantic vibe for you?" },
+      { id: 'in08', cat: 'intimacy', text: "What's something playful or flirty that always catches your attention?" },
+      { id: 'in09', cat: 'intimacy', text: "How important is emotional closeness to you before physical intimacy feels natural?" },
+      { id: 'in10', cat: 'intimacy', text: "What's a simple way I can make you feel pursued and cherished?" },
+      { id: 'in11', cat: 'intimacy', text: "What makes a really great kiss or hug unforgettable to you?" },
+      { id: 'in12', cat: 'intimacy', text: "As our relationship grows, what does healthy, joyful intimacy look like to you?" }
+    ];
+
+    const LIKELY_PROMPTS = [
+      { cat: 'quirks', text: "Hit snooze three times before actually getting out of bed?" },
+      { cat: 'quirks', text: "Cry first during a surprisingly emotional movie?" },
+      { cat: 'quirks', text: "Turn a quick grocery run into a 45-minute detour?" },
+      { cat: 'quirks', text: "Accidentally start singing out loud in the car without realizing it?" },
+      { cat: 'quirks', text: "Leave a half-finished cup of coffee sitting on the counter?" },
+      { cat: 'quirks', text: "Keep a secret stash of favorite snacks?" },
+      { cat: 'dateTravel', text: "Overpack for a simple weekend trip?" },
+      { cat: 'dateTravel', text: "Research a restaurant menu two days before actually going?" },
+      { cat: 'dateTravel', text: "Plan a spontaneous road trip on a Friday afternoon?" },
+      { cat: 'dateTravel', text: "Take way too many photos of a good sunset?" },
+      { cat: 'social', text: "Get way too competitive during a friendly board game?" },
+      { cat: 'social', text: "Suggest staying in with takeout instead of going out?" },
+      { cat: 'social', text: "Make friends with a stranger's dog before greeting the owner?" },
+      { cat: 'social', text: "Be running five minutes late while insisting we have plenty of time?" },
+      { cat: 'romance', text: "Be the first one to apologize after a silly disagreement?" },
+      { cat: 'romance', text: "Remember a random tiny detail from a conversation three months ago?" },
+      { cat: 'romance', text: "Send a thoughtful text right when the other person needed it?" },
+      { cat: 'chaos', text: "Be the calm one in an unexpected travel crisis?" },
+      { cat: 'chaos', text: "Insist on fixing something ourselves instead of calling someone?" },
+      { cat: 'futureHome', text: "Fall asleep twenty minutes into a movie we both picked?" },
+      { cat: 'futureHome', text: "Want to adopt another pet the second we have a bigger yard?" }
+    ];
+
+    const QUIZ_PACKS = [
+      {
+        id: 'commConflict',
+        title: 'Communication & Conflict',
+        desc: 'How we talk, listen, and navigate friction.',
+        questions: [
+          "When something is bothering me, I prefer to talk it through the same day rather than sleep on it.",
+          "Direct, honest feedback—even when it's a little awkward—is always better than hinting.",
+          "I feel completely comfortable having quiet time in the same room without needing to fill the silence.",
+          "A quick check-in text during the day helps me feel connected even when we're both swamped.",
+          "During a disagreement, I value taking a short breather if emotions start running high."
+        ]
+      },
+      {
+        id: 'timePace',
+        title: 'Time, Pace & Scheduling',
+        desc: 'Planning ahead, punctuality, and recharging.',
+        questions: [
+          "When our schedules are busy, we plan ahead to make time for dates rather than winging it.",
+          "Being on time matters a lot to me—running late genuinely stresses me out.",
+          "I recharge best with one-on-one time rather than big group social events.",
+          "I prefer a steady, predictable weekly rhythm over spontaneous last-minute plans.",
+          "Protecting unhurried downtime on weekends is essential for my energy."
+        ]
+      },
+      {
+        id: 'lifestyleMoney',
+        title: 'Lifestyle & Money',
+        desc: 'Spending habits, home tidiness, and weekend style.',
+        questions: [
+          "I'm much happier with a tidy, organized space than a lived-in, slightly messy one.",
+          "I'd rather spend a free Saturday outdoors or doing something active than lounging at home.",
+          "Cooking dinner together at home beats going out to a restaurant most nights of the week.",
+          "I prefer saving steadily for long-term stability over spending freely on spontaneous luxuries.",
+          "Laughing together and not taking ourselves too seriously is one of the best markers of compatibility."
+        ]
+      },
+      {
+        id: 'faithValues',
+        title: 'Faith & Core Values',
+        desc: 'Shared spiritual rhythms, integrity, and priorities.',
+        questions: [
+          "Building shared faith and spiritual rhythms is a core priority for my future home.",
+          "I believe a strong relationship requires intentional effort, not just natural chemistry.",
+          "Serving others and giving back to our community is an important part of a meaningful life.",
+          "I value grace and personal growth over expecting perfection from myself or a partner.",
+          "Talking openly about faith, purpose, and gratitude comes naturally to me."
+        ]
+      },
+      {
+        id: 'homeFuture',
+        title: 'Home, Family & Future',
+        desc: 'Roots, family traditions, and long-term vision.',
+        questions: [
+          "Staying close to family and investing in community is important to where I want to live.",
+          "I enjoy hosting friends and family at home regularly rather than keeping home strictly private.",
+          "Creating intentional holiday and family traditions matters a lot to me.",
+          "I picture dividing everyday household responsibilities as a flexible, collaborative team.",
+          "I like talking openly about our 3-to-5 year vision rather than leaving the future vague."
+        ]
+      },
+      {
+        id: 'affectionIntimacy',
+        title: 'Affection & Intimacy',
+        desc: 'Closeness, romance, boundaries, and emotional warmth.',
+        questions: [
+          "Everyday non-sexual affection (hand-holding, hugs, sitting close) is a big part of how I feel loved.",
+          "I appreciate clear, direct check-ins about physical pacing and boundaries.",
+          "Verbal affirmation and compliments are just as important to me as physical closeness.",
+          "Planning intentional romantic evenings helps keep the spark alive even during busy seasons.",
+          "I feel most connected when emotional safety and playful warmth go hand in hand."
+        ]
+      }
+    ];
+
+    /*************************************************************************
+     * 2. STATE MANAGEMENT & DEFENSIVE LOCALSTORAGE MIGRATION
+     *************************************************************************/
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAzN0lpDJcboxYhg-2p1aWWzUfd4RRQd4M",
+      authDomain: "sync-and-spark-6305b.firebaseapp.com",
+      databaseURL: "https://sync-and-spark-6305b-default-rtdb.firebaseio.com",
+      projectId: "sync-and-spark-6305b",
+      storageBucket: "sync-and-spark-6305b.firebasestorage.app",
+      messagingSenderId: "77284315385",
+      appId: "1:77284315385:web:f6f3ee7b1f8d02754e9228"
+    };
+    const DEFAULT_ROOM_CODE = "1201";
+
+    const STORAGE_KEY = 'syncSparkState_v6_live';
+    const AI_KEY_STORAGE = 'syncSparkGeminiKey_v1';
+    const DEVICE_PARTNER_KEY = 'syncspark_device_partner';
+
+    function getDateOffsetISO(daysAhead) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysAhead);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getTodayKey() {
+      return getDateOffsetISO(0);
+    }
+
+    function createDefaultState() {
+      const enabledCategories = {};
+      Object.values(CATEGORIES).forEach(c => { enabledCategories[c.id] = !!c.defaultOn; });
+      return {
+        appTitle: 'Sync & Spark',
+        partners: { p1: 'Raleigh', p2: 'Scotti' },
+        activePartner: 'p1',
+        activeTab: 'daily',
+        studioSubTab: 'create',
+        manageFilter: 'all',
+        homeFeatures: {
+          vibePings: true,
+          specialDates: true,
+          doodlePad: true
+        },
+        modules: {
+          daily: true,
+          decks: true,
+          games: true,
+          quizzes: true
+        },
+        enabledCategories,
+        pinEnabled: false,
+        pinCode: '1234',
+        vibePings: {
+          history: []
+        },
+        specialDates: [
+          {
+            id: 'date_seed_1',
+            emoji: '❤️',
+            title: 'Next Date Night',
+            date: getDateOffsetISO(5)
+          }
+        ],
+        doodles: {
+          notes: []
+        },
+        daily: {
+          dateKey: getTodayKey(),
+          promptId: null,
+          answers: { p1: '', p2: '' },
+          history: []
+        },
+        deck: {
+          filter: 'all',
+          currentIndex: 0,
+          favorites: []
+        },
+        game: {
+          filter: 'all',
+          roundIndex: 0,
+          votes: { p1: null, p2: null },
+          matches: 0,
+          played: 0
+        },
+        quizzes: {
+          activePackId: 'commConflict',
+          responses: {}
+        },
+        customPrompts: [],
+        ai: {
+          apiKey: '',
+          mode: 'daily',
+          cat: 'playful',
+          batchSize: 10,
+          nudge: ''
+        },
+        firebase: {
+          enabled: true,
+          roomCode: DEFAULT_ROOM_CODE,
+          configJson: JSON.stringify(DEFAULT_FIREBASE_CONFIG)
+        }
+      };
+    }
+
+    let state = createDefaultState();
+    let aiReviewTray = [];
+    let aiLoading = false;
+    let pinBuffer = '';
+    let resetConfirmArmed = false;
+    let selectedDateEmoji = '❤️';
+
+    // Doodle Pad ephemeral drawing state
+    let doodleToolColor = '#34A879';
+    let doodleToolSize = 'M';
+    let doodleStrokes = [];
+    let isDrawingDoodle = false;
+    let currentDoodleStroke = null;
+
+    // Optional Firebase runtime refs
+    let firebaseDb = null;
+    let firebaseUnsub = null;
+    let isRemoteUpdating = false;
+
+    function loadState() {
+      const def = createDefaultState();
+      try {
+        const raw =
+          localStorage.getItem(STORAGE_KEY) ||
+          localStorage.getItem('syncSparkState_v5_darkforest') ||
+          localStorage.getItem('syncSparkState_v4_botanical') ||
+          localStorage.getItem('syncSparkState_v3') ||
+          localStorage.getItem('syncSparkState_v2') ||
+          localStorage.getItem('syncSparkState_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...def,
+            ...parsed,
+            partners: { ...def.partners, ...(parsed.partners || {}) },
+            homeFeatures: { ...def.homeFeatures, ...(parsed.homeFeatures || {}) },
+            modules: { ...def.modules, ...(parsed.modules || {}) },
+            enabledCategories: { ...def.enabledCategories, ...(parsed.enabledCategories || {}) },
+            vibePings: {
+              history: Array.isArray(parsed.vibePings?.history) ? parsed.vibePings.history : []
+            },
+            specialDates: Array.isArray(parsed.specialDates) ? parsed.specialDates : def.specialDates,
+            doodles: {
+              notes: Array.isArray(parsed.doodles?.notes) ? parsed.doodles.notes : []
+            },
+            daily: {
+              ...def.daily,
+              ...(parsed.daily || {}),
+              answers: { ...def.daily.answers, ...(parsed.daily?.answers || {}) },
+              history: Array.isArray(parsed.daily?.history) ? parsed.daily.history : []
+            },
+            deck: {
+              ...def.deck,
+              ...(parsed.deck || {}),
+              favorites: Array.isArray(parsed.deck?.favorites) ? parsed.deck.favorites : []
+            },
+            game: {
+              ...def.game,
+              ...(parsed.game || {}),
+              votes: { ...def.game.votes, ...(parsed.game?.votes || {}) }
+            },
+            quizzes: {
+              ...def.quizzes,
+              ...(parsed.quizzes || {}),
+              responses: { ...(parsed.quizzes?.responses || {}) }
+            },
+            ai: { ...def.ai, ...(parsed.ai || {}) },
+            firebase: { ...def.firebase, ...(parsed.firebase || {}) },
+            customPrompts: Array.isArray(parsed.customPrompts) ? parsed.customPrompts : []
+          };
+
+          // Migrate generic placeholder names from older local versions
+          if (state.partners.p1 === 'Partner 1') state.partners.p1 = 'Raleigh';
+          if (state.partners.p2 === 'Partner 2') state.partners.p2 = 'Scotti';
+
+          // Ensure baked-in Firebase config is populated if empty
+          if (!state.firebase.configJson) {
+            state.firebase.configJson = JSON.stringify(DEFAULT_FIREBASE_CONFIG);
+          }
+          if (!state.firebase.roomCode) {
+            state.firebase.roomCode = DEFAULT_ROOM_CODE;
+          }
+        }
+      } catch (e) {
+        console.warn('Resetting corrupted state:', e);
+        state = def;
+      }
+
+      // Restore strictly local device preferences
+      try {
+        const savedKey = localStorage.getItem(AI_KEY_STORAGE);
+        if (savedKey) state.ai.apiKey = savedKey;
+        const savedPartner = localStorage.getItem(DEVICE_PARTNER_KEY);
+        if (savedPartner === 'p1' || savedPartner === 'p2') {
+          state.activePartner = savedPartner;
+        }
+      } catch (e) {}
+
+      sanitizeState();
+    }
+
+    function sanitizeState() {
+      const anyCatOn = Object.values(CATEGORIES).some(c => state.enabledCategories[c.id]);
+      if (!anyCatOn) state.enabledCategories.playful = true;
+
+      if (!QUIZ_PACKS.some(p => p.id === state.quizzes.activePackId)) {
+        state.quizzes.activePackId = QUIZ_PACKS[0].id;
+      }
+
+      if (state.game.filter !== 'all' && !GAME_CATEGORIES[state.game.filter]) {
+        state.game.filter = 'all';
+      }
+
+      if (!MODE_LABELS[state.ai.mode]) state.ai.mode = 'daily';
+      const validAiCats = getCategoriesForMode(state.ai.mode);
+      if (!validAiCats[state.ai.cat]) state.ai.cat = getDefaultCategoryForMode(state.ai.mode);
+
+      if (state.activeTab !== 'settings' && !state.modules[state.activeTab]) {
+        const firstOn = ['daily', 'decks', 'games', 'quizzes'].find(m => state.modules[m]);
+        state.activeTab = firstOn || 'settings';
+      }
+
+      ensureDailyPrompt();
+    }
+
+    function saveState(pushCloud = true) {
+      try {
+        const keyToKeep = state.ai.apiKey || '';
+        localStorage.setItem(AI_KEY_STORAGE, keyToKeep);
+
+        const toStore = JSON.parse(JSON.stringify(state));
+        toStore.ai.apiKey = '';
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toStore));
+
+        if (pushCloud && state.firebase.enabled && firebaseDb && !isRemoteUpdating) {
+          pushStateToFirebase(toStore);
+        }
+      } catch (e) {
+        console.warn('Save error:', e);
+      }
+    }
+
+    /*************************************************************************
+     * 3. HELPERS & FORMATTERS
+     *************************************************************************/
+    function escapeHtml(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getOtherPartner(p) {
+      return p === 'p1' ? 'p2' : 'p1';
+    }
+
+    function getPartnerName(p) {
+      return state.partners[p] || (p === 'p1' ? 'Raleigh' : 'Scotti');
+    }
+
+    function formatRelativeTime(ts) {
+      if (!ts) return 'Just now';
+      const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diffSec < 60) return 'Just now';
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `${diffMin}m ago`;
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 24) return `${diffHr}h ago`;
+      const d = new Date(ts);
+      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
+
+    function getDaysUntil(isoDateStr) {
+      const parts = String(isoDateStr || '').split('-').map(Number);
+      if (parts.length !== 3) return 0;
+      const target = new Date(parts[0], parts[1] - 1, parts[2]);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function formatPrettyDate(isoDateStr) {
+      const parts = String(isoDateStr || '').split('-').map(Number);
+      if (parts.length !== 3) return isoDateStr;
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function formatCountdownBadge(days) {
+      if (days === 0) return 'Today!';
+      if (days === 1) return 'Tomorrow!';
+      if (days > 1) return `In ${days} days`;
+      if (days === -1) return 'Yesterday';
+      return `${Math.abs(days)}d ago`;
+    }
+
+    function getCategoriesForMode(mode) {
+      if (mode === 'games') return GAME_CATEGORIES;
+      if (mode === 'quizzes') return QUIZ_CATEGORIES;
+      return CATEGORIES;
+    }
+
+    function getCategoryMeta(mode, catId) {
+      const map = getCategoriesForMode(mode);
+      return map[catId] || CATEGORIES[catId] || GAME_CATEGORIES[catId] || QUIZ_CATEGORIES[catId] || {
+        id: catId,
+        name: catId || 'General',
+        desc: '',
+        badge: 'bg-lush/20 text-lush-glow'
+      };
+    }
+
+    function getDefaultCategoryForMode(mode) {
+      return Object.keys(getCategoriesForMode(mode))[0];
+    }
+
+    function getAllPrompts() {
+      const customMain = state.customPrompts.filter(p => !p.mode || p.mode === 'daily' || p.mode === 'decks');
+      return [...BUILTIN_PROMPTS, ...customMain];
+    }
+
+    function getEnabledPrompts() {
+      return getAllPrompts().filter(p => state.enabledCategories[p.cat]);
+    }
+
+    function getPromptById(id) {
+      return getAllPrompts().find(p => p.id === id) || getEnabledPrompts()[0] || BUILTIN_PROMPTS[0];
+    }
+
+    function getAllLikelyPrompts() {
+      const customGames = state.customPrompts
+        .filter(p => p.mode === 'games')
+        .map(p => ({ cat: GAME_CATEGORIES[p.cat] ? p.cat : 'quirks', text: p.text, source: p.source }));
+      return [...LIKELY_PROMPTS, ...customGames];
+    }
+
+    function getFilteredLikelyPrompts() {
+      const all = getAllLikelyPrompts();
+      if (state.game.filter && state.game.filter !== 'all' && GAME_CATEGORIES[state.game.filter]) {
+        const filtered = all.filter(item => item.cat === state.game.filter);
+        return filtered.length > 0 ? filtered : all;
+      }
+      return all;
+    }
+
+    function getAllQuizPacks() {
+      return QUIZ_PACKS.map(pack => {
+        const extras = state.customPrompts
+          .filter(p => p.mode === 'quizzes' && (p.cat === pack.id || (!QUIZ_CATEGORIES[p.cat] && pack.id === 'commConflict')))
+          .map(p => p.text);
+        return {
+          ...pack,
+          questions: [...pack.questions, ...extras]
+        };
+      });
+    }
+
+    function ensureDailyPrompt() {
+      const today = getTodayKey();
+      const pool = getEnabledPrompts();
+      if (pool.length === 0) return;
+
+      if (state.daily.dateKey !== today) {
+        if (state.daily.promptId && state.daily.answers.p1 && state.daily.answers.p2) {
+          const prevPrompt = getPromptById(state.daily.promptId);
+          state.daily.history.unshift({
+            date: state.daily.dateKey,
+            promptText: prevPrompt.text,
+            cat: prevPrompt.cat,
+            p1: state.daily.answers.p1,
+            p2: state.daily.answers.p2
+          });
+          state.daily.history = state.daily.history.slice(0, 30);
+        }
+        state.daily.dateKey = today;
+        state.daily.answers = { p1: '', p2: '' };
+        const hash = today.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+        state.daily.promptId = pool[hash % pool.length].id;
+      } else if (!state.daily.promptId || !pool.some(p => p.id === state.daily.promptId)) {
+        state.daily.promptId = pool[0].id;
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    function copyTextFallback(text, successMsg = 'Copied to clipboard!') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(successMsg);
+      } catch (e) {
+        showToast('Could not copy automatically.');
+      }
+    }
+
+    function openAIGeneratorFromHeader(defaultMode, defaultCat) {
+      state.activeTab = 'settings';
+      state.studioSubTab = 'ai';
+      const targetMode = defaultMode || 'daily';
+      state.ai.mode = targetMode;
+      const validCats = getCategoriesForMode(targetMode);
+      state.ai.cat = (defaultCat && validCats[defaultCat]) ? defaultCat : getDefaultCategoryForMode(targetMode);
+      saveState(false);
+      renderAll();
+      setTimeout(() => {
+        const el = document.getElementById('promptStudioSection');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    }
+
+    /*************************************************************************
+     * 4. HEADER, NAV & PARTNER SWITCHER
+     *************************************************************************/
+    function switchPartner(p) {
+      state.activePartner = p;
+      try { localStorage.setItem(DEVICE_PARTNER_KEY, p); } catch (e) {}
+      saveState(false);
+      renderAll();
+      showToast(`Viewing as ${getPartnerName(p)}`);
+    }
+
+    function showWelcomePartnerOverlay() {
+      const overlay = document.getElementById('welcomePartnerOverlay');
+      if (!overlay) return;
+      document.getElementById('welcomeOverlayTitle').textContent = `Welcome to ${state.appTitle || 'Sync & Spark'}`;
+      document.getElementById('welcomeBtnP1').textContent = getPartnerName('p1');
+      document.getElementById('welcomeBtnP2').textContent = getPartnerName('p2');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function selectDevicePartner(p) {
+      state.activePartner = p;
+      try { localStorage.setItem(DEVICE_PARTNER_KEY, p); } catch (e) {}
+      const overlay = document.getElementById('welcomePartnerOverlay');
+      if (overlay) {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+      }
+      saveState(false);
+      renderAll();
+      showToast(`Welcome, ${getPartnerName(p)}! ✨`);
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      saveState(false);
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderHeaderAndNav() {
+      document.getElementById('headerTitle').textContent = state.appTitle || 'Sync & Spark';
+      document.title = `${state.appTitle || 'Sync & Spark'} — Couples Connection`;
+
+      const p1Btn = document.getElementById('switchP1');
+      const p2Btn = document.getElementById('switchP2');
+      p1Btn.textContent = getPartnerName('p1');
+      p2Btn.textContent = getPartnerName('p2');
+
+      if (state.activePartner === 'p1') {
+        p1Btn.className = 'px-2.5 py-1 rounded-xl text-xs font-bold transition truncate max-w-[74px] bg-lush text-forest-bg shadow-sm';
+        p2Btn.className = 'px-2.5 py-1 rounded-xl text-xs font-bold transition truncate max-w-[74px] text-sage-text hover:text-cream';
+      } else {
+        p2Btn.className = 'px-2.5 py-1 rounded-xl text-xs font-bold transition truncate max-w-[74px] bg-gradient-to-r from-coral to-blush text-forest-bg shadow-sm';
+        p1Btn.className = 'px-2.5 py-1 rounded-xl text-xs font-bold transition truncate max-w-[74px] text-sage-text hover:text-cream';
+      }
+
+      const lockBtn = document.getElementById('lockBtn');
+      if (state.pinEnabled) lockBtn.classList.remove('hidden');
+      else lockBtn.classList.add('hidden');
+
+      const dot = document.getElementById('syncDot');
+      const lbl = document.getElementById('syncLabel');
+      if (state.firebase.enabled && firebaseDb) {
+        dot.className = 'w-2 h-2 rounded-full bg-lush-light animate-pulse';
+        lbl.textContent = `Live • Room ${state.firebase.roomCode}`;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-coral';
+        lbl.textContent = 'Offline / Local Mode';
+      }
+
+      const tabs = [
+        { id: 'daily', label: 'Daily', enabled: state.modules.daily, icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>' },
+        { id: 'decks', label: 'Decks', enabled: state.modules.decks, icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>' },
+        { id: 'games', label: 'Games', enabled: state.modules.games, icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>' },
+        { id: 'quizzes', label: 'Quizzes', enabled: state.modules.quizzes, icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>' },
+        { id: 'settings', label: 'Settings', enabled: true, icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>' }
+      ].filter(t => t.enabled);
+
+      document.getElementById('bottomNavInner').innerHTML = tabs.map(t => {
+        const active = state.activeTab === t.id;
+        return `
+          <button onclick="switchTab('${t.id}')" class="flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl transition ${active ? 'text-lush-light' : 'text-sage-muted hover:text-cream'}">
+            <span class="w-10 h-8 rounded-xl flex items-center justify-center transition ${active ? 'bg-lush/20' : ''}">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="${active ? '2.3' : '1.9'}" viewBox="0 0 24 24">${t.icon}</svg>
+            </span>
+            <span class="text-[11px] font-bold">${t.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    /*************************************************************************
+     * 5. HOME SCREEN FEATURE 1: ONE-TAP "THINKING OF YOU" VIBE PINGS
+     *************************************************************************/
+    function renderVibePingsCard() {
+      if (!state.homeFeatures.vibePings) return '';
+      const history = state.vibePings.history || [];
+      const latest = history[0] || null;
+      const me = state.activePartner;
+
+      let bannerHtml = '';
+      if (latest) {
+        const canReact = latest.from !== me;
+        const reacted = Boolean(latest.hearted);
+        bannerHtml = `
+          <div class="p-3 rounded-2xl bg-gradient-to-r from-lush/20 via-forest-elevated to-coral-soft border border-sage-border flex items-center justify-between gap-2 animate-in">
+            <div class="min-w-0">
+              <p class="text-xs font-bold text-cream truncate">
+                ${escapeHtml(latest.emoji)} ${escapeHtml(getPartnerName(latest.from))} sent "${escapeHtml(latest.text)}"
+              </p>
+              <p class="text-[10px] font-medium text-sage-text mt-0.5">${formatRelativeTime(latest.ts)}${reacted ? ` • ❤️ Loved by ${escapeHtml(getPartnerName(getOtherPartner(latest.from)))}` : ''}</p>
+            </div>
+            <button onclick="reactToLatestPing()" class="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold transition active:scale-90 ${reacted ? 'bg-coral/25 border border-coral/40 text-cream shadow-sm' : canReact ? 'bg-forest-card border border-sage-border text-cream hover:bg-forest-hover' : 'bg-forest-deep border border-sage-border text-sage-muted'}">
+              ${reacted ? '❤️' : '🤍'}
+            </button>
+          </div>
+        `;
+      }
+
+      const miniHistoryHtml = history.length > 1 ? `
+        <details class="pt-1">
+          <summary class="text-[11px] font-semibold text-sage-text hover:text-cream cursor-pointer list-none flex items-center justify-between">
+            <span>Recent pings (${Math.min(history.length, 5)})</span>
+            <span>▾</span>
+          </summary>
+          <div class="mt-2 space-y-1.5">
+            ${history.slice(0, 5).map(p => `
+              <div class="flex items-center justify-between text-[11px] text-sage-text bg-forest-elevated rounded-xl px-2.5 py-1.5">
+                <span class="truncate"><strong class="text-cream">${escapeHtml(getPartnerName(p.from))}:</strong> ${escapeHtml(p.emoji)} ${escapeHtml(p.text)} ${p.hearted ? '❤️' : ''}</span>
+                <span class="text-[10px] text-sage-muted shrink-0 ml-2">${formatRelativeTime(p.ts)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </details>
+      ` : '';
+
+      return `
+        <div class="card-cozy rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-lush-light">Send a Vibe Ping</span>
+            <span class="text-[10px] font-semibold text-sage-text">One tap as ${escapeHtml(getPartnerName(me))}</span>
+          </div>
+          ${bannerHtml}
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-0.5 px-0.5">
+            ${VIBE_PRESETS.map(v => `
+              <button onclick="sendVibePing('${v.id}')" class="shrink-0 px-3 py-2 rounded-2xl bg-forest-elevated hover:bg-forest-hover border border-sage-border text-xs font-semibold text-cream active:scale-95 transition">
+                ${v.emoji} ${v.text}
+              </button>
+            `).join('')}
+          </div>
+          ${miniHistoryHtml}
+        </div>
+      `;
+    }
+
+    function sendVibePing(presetId) {
+      const preset = VIBE_PRESETS.find(v => v.id === presetId);
+      if (!preset) return;
+      state.vibePings.history.unshift({
+        id: 'ping_' + Date.now(),
+        from: state.activePartner,
+        emoji: preset.emoji,
+        text: preset.text,
+        ts: Date.now(),
+        hearted: false
+      });
+      state.vibePings.history = state.vibePings.history.slice(0, 10);
+      saveState();
+      renderAll();
+      showToast(`Sent "${preset.text}" ${preset.emoji}`);
+    }
+
+    function reactToLatestPing() {
+      const latest = state.vibePings.history[0];
+      if (!latest) return;
+      if (latest.from === state.activePartner) {
+        showToast(`Switch to ${getPartnerName(getOtherPartner(state.activePartner))} to react to this ping!`);
+        return;
+      }
+      latest.hearted = !latest.hearted;
+      saveState();
+      renderAll();
+      if (latest.hearted) showToast('Sent a ❤️ back!');
+    }
+
+    /*************************************************************************
+     * 6. HOME SCREEN FEATURE 2: SPECIAL DATES COUNTDOWN CARD
+     *************************************************************************/
+    function renderSpecialDatesCard() {
+      if (!state.homeFeatures.specialDates) return '';
+      const dates = [...(state.specialDates || [])].sort((a, b) => getDaysUntil(a.date) - getDaysUntil(b.date));
+      const upcoming = dates.find(d => getDaysUntil(d.date) >= 0) || dates[0] || null;
+      const others = upcoming ? dates.filter(d => d.id !== upcoming.id) : [];
+
+      let mainCardHtml = '';
+      if (upcoming) {
+        const days = getDaysUntil(upcoming.date);
+        const badgeText = formatCountdownBadge(days);
+        mainCardHtml = `
+          <div class="p-4 rounded-2xl bg-gradient-to-br from-lush-dark via-[#1D4A38] to-[#3B2B30] border border-sage-border text-cream flex items-center justify-between gap-3 shadow-md">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-11 h-11 rounded-2xl bg-black/25 backdrop-blur-sm border border-white/10 flex items-center justify-center text-2xl shrink-0">
+                ${escapeHtml(upcoming.emoji || '❤️')}
+              </div>
+              <div class="min-w-0">
+                <p class="font-display font-bold text-base truncate">${escapeHtml(upcoming.title)}</p>
+                <p class="text-[11px] text-sage-text">${escapeHtml(formatPrettyDate(upcoming.date))}</p>
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-1.5 shrink-0">
+              <span class="px-3 py-1 rounded-full bg-gradient-to-r from-coral to-blush text-forest-bg font-sans font-extrabold text-xs shadow-sm">${badgeText}</span>
+              <button onclick="deleteSpecialDate('${upcoming.id}')" class="text-[10px] text-sage-text hover:text-cream underline">Remove</button>
+            </div>
+          </div>
+        `;
+      } else {
+        mainCardHtml = `
+          <div class="p-4 rounded-2xl bg-forest-elevated border border-dashed border-sage-border text-center">
+            <p class="text-xs text-sage-text">No upcoming dates yet. Tap <strong class="text-cream">+ Add Date</strong> to count down to something fun!</p>
+          </div>
+        `;
+      }
+
+      const stripHtml = others.length > 0 ? `
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-0.5 -mx-0.5 px-0.5">
+          ${others.map(d => `
+            <div class="shrink-0 bg-forest-elevated border border-sage-border rounded-2xl px-3 py-2 flex items-center gap-2">
+              <span class="text-base">${escapeHtml(d.emoji || '🌿')}</span>
+              <div>
+                <p class="text-xs font-bold text-cream leading-tight">${escapeHtml(d.title)}</p>
+                <p class="text-[10px] font-semibold text-coral">${formatCountdownBadge(getDaysUntil(d.date))}</p>
+              </div>
+              <button onclick="deleteSpecialDate('${d.id}')" class="ml-1 text-sage-muted hover:text-coral text-xs font-bold" title="Delete">×</button>
+            </div>
+          `).join('')}
+        </div>
+      ` : '';
+
+      return `
+        <div class="card-cozy rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light">Special Dates</h3>
+              <p class="text-[11px] text-sage-text">Looking forward together</p>
+            </div>
+            <button onclick="openSpecialDateModal()" class="px-3 py-1.5 rounded-xl bg-lush/20 text-lush-glow hover:bg-lush/30 border border-lush/25 text-xs font-bold active:scale-95 transition">+ Add Date</button>
+          </div>
+          ${mainCardHtml}
+          ${stripHtml}
+        </div>
+      `;
+    }
+
+    function openSpecialDateModal() {
+      selectedDateEmoji = '❤️';
+      renderDateEmojiPicker();
+      document.getElementById('specialDateTitleInput').value = '';
+      document.getElementById('specialDatePickerInput').value = getDateOffsetISO(7);
+      const modal = document.getElementById('specialDateModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSpecialDateModal() {
+      const modal = document.getElementById('specialDateModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderDateEmojiPicker() {
+      const container = document.getElementById('dateEmojiPicker');
+      if (!container) return;
+      container.innerHTML = DATE_EMOJIS.map(em => `
+        <button type="button" onclick="selectDateEmoji('${em}')" class="w-9 h-9 rounded-xl text-lg flex items-center justify-center border transition ${selectedDateEmoji === em ? 'bg-lush/25 border-lush scale-105' : 'bg-forest-elevated border-sage-border'}">
+          ${em}
+        </button>
+      `).join('');
+    }
+
+    function selectDateEmoji(em) {
+      selectedDateEmoji = em;
+      renderDateEmojiPicker();
+    }
+
+    function saveSpecialDate() {
+      const title = (document.getElementById('specialDateTitleInput')?.value || '').trim();
+      const dateVal = (document.getElementById('specialDatePickerInput')?.value || '').trim();
+      if (!title || !dateVal) {
+        showToast('Enter both a title and a date!');
+        return;
+      }
+      state.specialDates.push({
+        id: 'date_' + Date.now(),
+        emoji: selectedDateEmoji,
+        title,
+        date: dateVal
+      });
+      saveState();
+      closeSpecialDateModal();
+      renderAll();
+      showToast('Special date added!');
+    }
+
+    function deleteSpecialDate(id) {
+      state.specialDates = state.specialDates.filter(d => d.id !== id);
+      saveState();
+      renderAll();
+      showToast('Date removed.');
+    }
+
+    /*************************************************************************
+     * 7. HOME SCREEN FEATURE 3: SHARED DOODLE PAD ("LEAVE A NOTE")
+     *************************************************************************/
+    function renderDoodlePadCard() {
+      if (!state.homeFeatures.doodlePad) return '';
+      const notes = state.doodles.notes || [];
+      const latest = notes[0] || null;
+
+      const pinnedHtml = latest ? `
+        <div onclick="openDoodlePreviewModal('${latest.id}')" class="p-3 rounded-2xl bg-forest-elevated border border-sage-border flex items-center gap-3 cursor-pointer hover:border-lush/50 transition">
+          <img src="${latest.dataUrl}" alt="Pinned doodle" class="w-16 h-12 object-cover rounded-xl bg-[#12241D] border border-sage-border shrink-0" />
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-blush">✨ Pinned Note</span>
+              <span class="text-[10px] text-sage-text">• ${formatRelativeTime(latest.ts)}</span>
+            </div>
+            <p class="text-xs font-bold text-cream truncate mt-0.5">From ${escapeHtml(getPartnerName(latest.from))}${latest.caption ? `: "${escapeHtml(latest.caption)}"` : ''}</p>
+          </div>
+        </div>
+      ` : '';
+
+      const galleryHtml = notes.length > 0 ? `
+        <div class="space-y-1.5 pt-1">
+          <p class="text-[11px] font-bold text-sage-text">Saved Notes (${notes.length})</p>
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+            ${notes.map(n => `
+              <button onclick="openDoodlePreviewModal('${n.id}')" class="shrink-0 w-20 rounded-xl overflow-hidden border border-sage-border bg-[#12241D] shadow-sm active:scale-95 transition text-left">
+                <img src="${n.dataUrl}" alt="Note thumbnail" class="w-20 h-14 object-cover block" />
+                <div class="px-1.5 py-1 bg-forest-elevated text-[9px] font-bold text-lush-glow truncate">${escapeHtml(getPartnerName(n.from))}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      return `
+        <div class="card-cozy rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light">Leave a Note • Doodle Pad</h3>
+              <p class="text-[11px] text-sage-text">Sketch a quick note for ${escapeHtml(getPartnerName(getOtherPartner(state.activePartner)))}</p>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="undoDoodleStroke()" class="px-2.5 py-1 rounded-xl bg-forest-elevated hover:bg-forest-hover text-[11px] font-bold text-cream transition">Undo</button>
+              <button type="button" onclick="clearDoodleCanvas()" class="px-2.5 py-1 rounded-xl bg-coral-soft hover:bg-coral/25 text-[11px] font-bold text-coral transition">Clear</button>
+            </div>
+          </div>
+
+          ${pinnedHtml}
+
+          <!-- Color & Brush Toolbar -->
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-1.5">
+              ${DOODLE_COLORS.map(c => {
+                const isEraser = c.id === 'eraser';
+                const active = doodleToolColor === c.hex;
+                return `
+                  <button type="button" onclick="setDoodleColor('${c.hex}')" title="${c.label}" class="w-6 h-6 rounded-full border-2 transition flex items-center justify-center text-[9px] font-bold ${active ? 'border-cream scale-110 shadow-md ring-2 ring-lush/50' : 'border-sage-border'}" style="background-color: ${c.hex};">
+                    ${isEraser ? '<span class="text-sage-text">⌫</span>' : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <div class="flex items-center gap-1 bg-forest-elevated p-0.5 rounded-xl border border-sage-border">
+              ${DOODLE_SIZES.map(s => `
+                <button type="button" onclick="setDoodleSize('${s.id}')" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold transition ${doodleToolSize === s.id ? 'bg-lush text-forest-bg' : 'text-sage-text'}">${s.id}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Drawing Canvas -->
+          <div class="rounded-2xl border-2 border-sage-border bg-[#12241D] overflow-hidden relative">
+            <canvas id="doodleCanvas" class="w-full h-48 block"></canvas>
+          </div>
+
+          <!-- Caption & Leave Note -->
+          <div class="flex gap-2">
+            <input id="doodleCaptionInput" type="text" maxlength="60" placeholder="Optional caption (e.g. Good morning!)" class="flex-1 rounded-xl border border-sage-border bg-forest-elevated px-3 py-2 text-xs text-cream placeholder-sage-muted focus:outline-none focus:ring-2 focus:ring-lush" />
+            <button type="button" onclick="saveDoodleNote()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-lush to-lush-dark text-forest-bg text-xs font-extrabold shadow-sm active:scale-95 transition shrink-0">Leave Note</button>
+          </div>
+
+          ${galleryHtml}
+        </div>
+      `;
+    }
+
+    function initDoodleCanvas() {
+      const canvas = document.getElementById('doodleCanvas');
+      if (!canvas) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      redrawDoodleStrokes();
+
+      const getPoint = (e) => {
+        const r = canvas.getBoundingClientRect();
+        return {
+          x: e.clientX - r.left,
+          y: e.clientY - r.top
+        };
+      };
+
+      canvas.onpointerdown = (e) => {
+        e.preventDefault();
+        canvas.setPointerCapture(e.pointerId);
+        isDrawingDoodle = true;
+        const sizeObj = DOODLE_SIZES.find(s => s.id === doodleToolSize) || DOODLE_SIZES[1];
+        const pt = getPoint(e);
+        currentDoodleStroke = {
+          color: doodleToolColor,
+          size: doodleToolColor === DOODLE_CANVAS_BG ? sizeObj.px * 2.4 : sizeObj.px,
+          points: [pt]
+        };
+        doodleStrokes.push(currentDoodleStroke);
+        redrawDoodleStrokes();
+      };
+
+      canvas.onpointermove = (e) => {
+        if (!isDrawingDoodle || !currentDoodleStroke) return;
+        e.preventDefault();
+        currentDoodleStroke.points.push(getPoint(e));
+        redrawDoodleStrokes();
+      };
+
+      const endStroke = () => {
+        if (!isDrawingDoodle) return;
+        isDrawingDoodle = false;
+        currentDoodleStroke = null;
+      };
+      canvas.onpointerup = endStroke;
+      canvas.onpointercancel = endStroke;
+    }
+
+    function redrawDoodleStrokes() {
+      const canvas = document.getElementById('doodleCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const rect = canvas.getBoundingClientRect();
+      ctx.fillStyle = DOODLE_CANVAS_BG;
+      ctx.fillRect(0, 0, rect.width, rect.height);
+
+      doodleStrokes.forEach(stroke => {
+        if (!stroke.points.length) return;
+        ctx.strokeStyle = stroke.color;
+        ctx.fillStyle = stroke.color;
+        ctx.lineWidth = stroke.size;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        if (stroke.points.length === 1) {
+          ctx.beginPath();
+          ctx.arc(stroke.points[0].x, stroke.points[0].y, stroke.size / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
+          for (let i = 1; i < stroke.points.length; i++) {
+            ctx.lineTo(stroke.points[i].x, stroke.points[i].y);
+          }
+          ctx.stroke();
+        }
+      });
+    }
+
+    function setDoodleColor(hex) {
+      doodleToolColor = hex;
+      renderAll();
+    }
+
+    function setDoodleSize(sz) {
+      doodleToolSize = sz;
+      renderAll();
+    }
+
+    function undoDoodleStroke() {
+      if (doodleStrokes.length === 0) return;
+      doodleStrokes.pop();
+      redrawDoodleStrokes();
+    }
+
+    function clearDoodleCanvas() {
+      doodleStrokes = [];
+      redrawDoodleStrokes();
+    }
+
+    function saveDoodleNote() {
+      const canvas = document.getElementById('doodleCanvas');
+      if (!canvas) return;
+      if (doodleStrokes.length === 0) {
+        showToast('Draw something on the pad first!');
+        return;
+      }
+      let dataUrl = '';
+      try {
+        dataUrl = canvas.toDataURL('image/webp', 0.7);
+        if (!dataUrl || !dataUrl.startsWith('data:image/webp')) {
+          dataUrl = canvas.toDataURL('image/png');
+        }
+      } catch (e) {
+        dataUrl = canvas.toDataURL('image/png');
+      }
+
+      const caption = (document.getElementById('doodleCaptionInput')?.value || '').trim();
+      state.doodles.notes.unshift({
+        id: 'note_' + Date.now(),
+        from: state.activePartner,
+        caption,
+        dataUrl,
+        ts: Date.now()
+      });
+      state.doodles.notes = state.doodles.notes.slice(0, 12);
+      doodleStrokes = [];
+      saveState();
+      renderAll();
+      showToast('Doodle note pinned! ✨');
+    }
+
+    function openDoodlePreviewModal(noteId) {
+      const note = (state.doodles.notes || []).find(n => n.id === noteId);
+      if (!note) return;
+      document.getElementById('doodlePreviewSender').textContent = `Note from ${getPartnerName(note.from)}`;
+      document.getElementById('doodlePreviewTime').textContent = formatRelativeTime(note.ts);
+      document.getElementById('doodlePreviewImg').src = note.dataUrl;
+      document.getElementById('doodlePreviewCaption').textContent = note.caption || '';
+      document.getElementById('doodlePreviewDeleteBtn').onclick = () => deleteDoodleNote(note.id);
+      const modal = document.getElementById('doodlePreviewModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDoodlePreviewModal() {
+      const modal = document.getElementById('doodlePreviewModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function deleteDoodleNote(noteId) {
+      state.doodles.notes = state.doodles.notes.filter(n => n.id !== noteId);
+      saveState();
+      closeDoodlePreviewModal();
+      renderAll();
+      showToast('Doodle note deleted.');
+    }
+
+    /*************************************************************************
+     * 8. TAB 1: DAILY HOME SCREEN (VIBE PINGS + DAILY Q + DATES + DOODLE PAD)
+     *************************************************************************/
+    function renderDailyTab() {
+      ensureDailyPrompt();
+      const prompt = getPromptById(state.daily.promptId);
+      const catMeta = getCategoryMeta('daily', prompt.cat);
+      const me = state.activePartner;
+      const other = getOtherPartner(me);
+      const myAns = state.daily.answers[me] || '';
+      const otherAns = state.daily.answers[other] || '';
+      const bothAnswered = Boolean(state.daily.answers.p1 && state.daily.answers.p2);
+
+      let interactionHtml = '';
+      if (bothAnswered) {
+        interactionHtml = `
+          <div class="space-y-3 pt-2 animate-in">
+            <div class="flex items-center justify-center gap-2 text-xs font-bold text-lush-glow bg-lush/15 border border-lush/30 rounded-2xl py-2 px-3">
+              <span>🔓 Both Answers Unlocked!</span>
+            </div>
+            <div class="grid grid-cols-1 gap-3">
+              <div class="p-4 rounded-2xl bg-lush/15 border border-lush/30 space-y-1">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-lush-glow">${escapeHtml(getPartnerName('p1'))}</span>
+                <p class="text-sm text-cream leading-relaxed">${escapeHtml(state.daily.answers.p1)}</p>
+              </div>
+              <div class="p-4 rounded-2xl bg-coral-soft border border-coral/30 space-y-1">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-coral">${escapeHtml(getPartnerName('p2'))}</span>
+                <p class="text-sm text-cream leading-relaxed">${escapeHtml(state.daily.answers.p2)}</p>
+              </div>
+            </div>
+            <button onclick="shuffleDailyPrompt()" class="w-full py-2.5 rounded-xl bg-lush hover:bg-lush-light text-forest-bg text-xs font-extrabold shadow-sm active:scale-95 transition">New Question →</button>
+          </div>
+        `;
+      } else if (myAns) {
+        interactionHtml = `
+          <div class="space-y-3 pt-2 animate-in">
+            <div class="p-4 rounded-2xl bg-forest-elevated border border-sage-border space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-lush-light">🔒 Locked (${escapeHtml(getPartnerName(me))})</span>
+                <button onclick="editMyDailyAnswer()" class="text-[11px] font-semibold text-sage-text hover:text-cream underline">Edit</button>
+              </div>
+              <p class="text-sm text-cream leading-relaxed">${escapeHtml(myAns)}</p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-forest-deep border border-lush/30 text-cream text-center space-y-3">
+              <p class="text-xs text-sage-text">Locked — waiting for <strong class="text-cream">${escapeHtml(getPartnerName(other))}</strong> to answer.</p>
+              <div class="flex gap-2">
+                <button onclick="switchPartner('${other}')" class="flex-1 py-2.5 rounded-xl bg-lush text-forest-bg text-xs font-extrabold active:scale-95 transition">Switch to ${escapeHtml(getPartnerName(other))}</button>
+                <button onclick="nudgePartnerDaily()" class="px-3.5 py-2.5 rounded-xl bg-coral-soft border border-coral/30 hover:bg-coral/25 text-coral text-xs font-bold active:scale-95 transition">Nudge 💬</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        interactionHtml = `
+          <div class="space-y-3 pt-2">
+            ${otherAns ? `
+              <div class="flex items-center gap-2 text-xs font-semibold text-lush-glow bg-lush/15 border border-lush/30 rounded-2xl px-3.5 py-2.5">
+                <span>🔒</span>
+                <span><strong>${escapeHtml(getPartnerName(other))}</strong> has already answered! Submit yours to unlock both.</span>
+              </div>
+            ` : ''}
+            <textarea id="dailyAnswerInput" rows="3" placeholder="Type ${escapeHtml(getPartnerName(me))}'s answer here..." class="w-full rounded-2xl border border-sage-border bg-forest-elevated p-3.5 text-sm text-cream placeholder-sage-muted focus:outline-none focus:ring-2 focus:ring-lush resize-none"></textarea>
+            <button onclick="submitDailyAnswer()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-lush to-lush-dark text-forest-bg text-sm font-extrabold shadow-md active:scale-[0.99] transition">
+              Lock My Answer 🔒
+            </button>
+          </div>
+        `;
+      }
+
+      const historyHtml = state.daily.history.length > 0 ? `
+        <details class="card-cozy rounded-3xl p-4">
+          <summary class="text-xs font-bold text-lush-light cursor-pointer flex items-center justify-between list-none">
+            <span>Past Unlocked Conversations (${state.daily.history.length})</span>
+            <span class="text-sage-muted">▾</span>
+          </summary>
+          <div class="mt-3 space-y-3 max-h-72 overflow-y-auto pr-1">
+            ${state.daily.history.map(item => `
+              <div class="p-3 rounded-2xl bg-forest-elevated border border-sage-border space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${getCategoryMeta('daily', item.cat).badge}">${getCategoryMeta('daily', item.cat).name}</span>
+                  <span class="text-[10px] text-sage-muted">${escapeHtml(item.date)}</span>
+                </div>
+                <p class="text-xs font-bold text-cream">${escapeHtml(item.promptText)}</p>
+                <p class="text-xs text-sage-text"><strong class="text-lush-glow">${escapeHtml(getPartnerName('p1'))}:</strong> ${escapeHtml(item.p1)}</p>
+                <p class="text-xs text-sage-text"><strong class="text-coral">${escapeHtml(getPartnerName('p2'))}:</strong> ${escapeHtml(item.p2)}</p>
+              </div>
+            `).join('')}
+          </div>
+        </details>
+      ` : '';
+
+      return `
+        <section class="space-y-4">
+          <!-- 1. One-Tap Vibe Pings (TOP) -->
+          ${renderVibePingsCard()}
+
+          <!-- 2. Daily Question Card -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2 px-0.5">
+              <div>
+                <h2 class="font-display font-bold text-lg text-cream">Daily Question</h2>
+                <p class="text-[11px] text-sage-text">Answer blindly to reveal together</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button onclick="openCustomPromptModal('daily', '${prompt.cat}')" class="px-2.5 py-1.5 rounded-xl bg-lush/20 text-lush-glow hover:bg-lush/30 border border-lush/25 text-xs font-bold active:scale-95 transition">+ Add</button>
+                <button onclick="openAIGeneratorFromHeader('daily', '${prompt.cat}')" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-coral to-blush text-forest-bg text-xs font-extrabold active:scale-95 transition shadow-sm">✨ AI</button>
+              </div>
+            </div>
+
+            <div class="card-cozy rounded-3xl p-5 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${catMeta.badge}">${catMeta.name}</span>
+                  ${prompt.source === 'ai' ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blush-soft text-blush">✨ AI</span>` : ''}
+                  ${prompt.source === 'custom' ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-lush/20 text-lush-glow">Custom</span>` : ''}
+                </div>
+                <button onclick="shuffleDailyPrompt()" class="text-xs font-semibold text-sage-text hover:text-cream flex items-center gap-1 transition" title="New question">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                  <span>New</span>
+                </button>
+              </div>
+
+              <p class="font-display font-semibold text-xl text-cream leading-snug">${escapeHtml(prompt.text)}</p>
+              ${interactionHtml}
+            </div>
+          </div>
+
+          ${historyHtml}
+
+          <!-- 3. Special Dates Countdown (MIDDLE) -->
+          ${renderSpecialDatesCard()}
+
+          <!-- 4. Shared Doodle Pad (BOTTOM) -->
+          ${renderDoodlePadCard()}
+        </section>
+      `;
+    }
+
+    function submitDailyAnswer() {
+      const input = document.getElementById('dailyAnswerInput');
+      const val = (input?.value || '').trim();
+      if (!val) {
+        showToast('Write an answer first!');
+        return;
+      }
+      state.daily.answers[state.activePartner] = val;
+      saveState();
+      renderAll();
+      if (state.daily.answers.p1 && state.daily.answers.p2) {
+        showToast('Both answers unlocked! ✨');
+      } else {
+        showToast('Answer locked! Waiting on your partner.');
+      }
+    }
+
+    function editMyDailyAnswer() {
+      const current = state.daily.answers[state.activePartner] || '';
+      state.daily.answers[state.activePartner] = '';
+      saveState();
+      renderAll();
+      setTimeout(() => {
+        const input = document.getElementById('dailyAnswerInput');
+        if (input) { input.value = current; input.focus(); }
+      }, 40);
+    }
+
+    function shuffleDailyPrompt() {
+      const pool = getEnabledPrompts();
+      if (pool.length <= 1) {
+        showToast('Enable more categories in Settings for more prompts!');
+        return;
+      }
+      if (state.daily.answers.p1 && state.daily.answers.p2) {
+        const cur = getPromptById(state.daily.promptId);
+        state.daily.history.unshift({
+          date: state.daily.dateKey,
+          promptText: cur.text,
+          cat: cur.cat,
+          p1: state.daily.answers.p1,
+          p2: state.daily.answers.p2
+        });
+        state.daily.history = state.daily.history.slice(0, 30);
+      }
+      const others = pool.filter(p => p.id !== state.daily.promptId);
+      const pick = others[Math.floor(Math.random() * others.length)];
+      state.daily.promptId = pick.id;
+      state.daily.answers = { p1: '', p2: '' };
+      saveState();
+      renderAll();
+    }
+
+    function nudgePartnerDaily() {
+      const prompt = getPromptById(state.daily.promptId);
+      const msg = `Hey! I just locked in my answer to today's question on ${state.appTitle}: "${prompt.text}" — your turn to unlock it!`;
+      copyTextFallback(msg, 'Nudge text copied! Paste in your messages.');
+    }
+
+    /*************************************************************************
+     * 9. TAB 2: CONVERSATION DECKS
+     *************************************************************************/
+    function getFilteredDeckPrompts() {
+      const enabled = getEnabledPrompts();
+      if (state.deck.filter === 'favorites') {
+        const favs = enabled.filter(p => state.deck.favorites.includes(p.id));
+        return favs.length > 0 ? favs : enabled;
+      }
+      if (state.deck.filter !== 'all' && state.enabledCategories[state.deck.filter]) {
+        const list = enabled.filter(p => p.cat === state.deck.filter);
+        return list.length > 0 ? list : enabled;
+      }
+      return enabled;
+    }
+
+    function renderDecksTab() {
+      const enabled = getEnabledPrompts();
+      const deckList = getFilteredDeckPrompts();
+      const idx = state.deck.currentIndex % Math.max(deckList.length, 1);
+      const card = deckList[idx] || BUILTIN_PROMPTS[0];
+      const catMeta = getCategoryMeta('decks', card.cat);
+      const isFav = state.deck.favorites.includes(card.id);
+
+      const enabledCatObjs = Object.values(CATEGORIES).filter(c => state.enabledCategories[c.id]);
+      const pillsHtml = [
+        `<button onclick="setDeckFilter('all')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${state.deck.filter === 'all' ? 'bg-lush text-forest-bg shadow-sm font-bold' : 'bg-forest-card border border-sage-border text-sage-text'}">All (${enabled.length})</button>`,
+        ...(state.deck.favorites.length > 0 ? [`<button onclick="setDeckFilter('favorites')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${state.deck.filter === 'favorites' ? 'bg-coral text-forest-bg shadow-sm font-bold' : 'bg-forest-card border border-sage-border text-sage-text'}">★ Saved (${state.deck.favorites.length})</button>`] : []),
+        ...enabledCatObjs.map(c => `
+          <button onclick="setDeckFilter('${c.id}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${state.deck.filter === c.id ? 'bg-lush text-forest-bg shadow-sm font-bold' : 'bg-forest-card border border-sage-border text-sage-text'}">${c.name}</button>
+        `)
+      ].join('');
+
+      return `
+        <section class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display font-bold text-xl text-cream">Conversation Decks</h2>
+              <p class="text-xs text-sage-text">Pull a card over dinner, coffee, or a drive</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openCustomPromptModal('decks', '${state.deck.filter !== 'all' && state.deck.filter !== 'favorites' ? state.deck.filter : card.cat}')" class="px-2.5 py-1.5 rounded-xl bg-lush/20 text-lush-glow hover:bg-lush/30 border border-lush/25 text-xs font-bold active:scale-95 transition">+ Add</button>
+              <button onclick="openAIGeneratorFromHeader('decks', '${state.deck.filter !== 'all' && state.deck.filter !== 'favorites' ? state.deck.filter : card.cat}')" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-coral to-blush text-forest-bg text-xs font-extrabold active:scale-95 transition shadow-sm">✨ AI</button>
+            </div>
+          </div>
+
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+            ${pillsHtml}
+          </div>
+
+          <div class="card-cozy rounded-3xl p-6 min-h-[250px] flex flex-col justify-between space-y-6">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${catMeta.badge}">${catMeta.name}</span>
+                ${card.source === 'ai' ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blush-soft text-blush">✨ AI</span>` : ''}
+                ${card.source === 'custom' ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-lush/20 text-lush-glow">Custom</span>` : ''}
+              </div>
+              <span class="text-[11px] font-bold text-sage-muted">${idx + 1} / ${deckList.length}</span>
+            </div>
+
+            <p class="font-display font-semibold text-2xl text-cream leading-snug text-center py-2">${escapeHtml(card.text)}</p>
+
+            <div class="flex items-center justify-between pt-2 border-t border-sage-border">
+              <button onclick="toggleFavoritePrompt('${card.id}')" class="px-3 py-2 rounded-xl text-xs font-bold transition ${isFav ? 'bg-coral-soft text-coral border border-coral/25' : 'bg-forest-elevated text-sage-text hover:text-cream'}">
+                ${isFav ? '★ Saved' : '☆ Save'}
+              </button>
+              <button onclick="sendDeckCardToDaily('${card.id}')" class="px-3 py-2 rounded-xl bg-lush/20 text-lush-glow hover:bg-lush/30 border border-lush/25 text-xs font-bold transition">
+                Use as Daily →
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <button onclick="stepDeck(-1)" class="py-3 rounded-2xl bg-forest-card border border-sage-border text-cream text-xs font-bold shadow-sm active:scale-95 transition">← Prev</button>
+            <button onclick="shuffleDeckCard()" class="py-3 rounded-2xl bg-lush text-forest-bg text-xs font-extrabold shadow-sm active:scale-95 transition">Shuffle 🌿</button>
+            <button onclick="stepDeck(1)" class="py-3 rounded-2xl bg-forest-card border border-sage-border text-cream text-xs font-bold shadow-sm active:scale-95 transition">Next →</button>
+          </div>
+        </section>
+      `;
+    }
+
+    function setDeckFilter(f) {
+      state.deck.filter = f;
+      state.deck.currentIndex = 0;
+      saveState(false);
+      renderAll();
+    }
+
+    function stepDeck(delta) {
+      const list = getFilteredDeckPrompts();
+      if (list.length === 0) return;
+      state.deck.currentIndex = (state.deck.currentIndex + delta + list.length) % list.length;
+      saveState(false);
+      renderAll();
+    }
+
+    function shuffleDeckCard() {
+      const list = getFilteredDeckPrompts();
+      if (list.length <= 1) return;
+      let next = Math.floor(Math.random() * list.length);
+      if (next === state.deck.currentIndex) next = (next + 1) % list.length;
+      state.deck.currentIndex = next;
+      saveState(false);
+      renderAll();
+    }
+
+    function toggleFavoritePrompt(id) {
+      const i = state.deck.favorites.indexOf(id);
+      if (i >= 0) state.deck.favorites.splice(i, 1);
+      else state.deck.favorites.push(id);
+      saveState();
+      renderAll();
+    }
+
+    function sendDeckCardToDaily(id) {
+      state.daily.promptId = id;
+      state.daily.answers = { p1: '', p2: '' };
+      state.modules.daily = true;
+      state.activeTab = 'daily';
+      saveState();
+      renderAll();
+      showToast("Set as Today's Daily Question!");
+    }
+
+    /*************************************************************************
+     * 10. TAB 3: GAMES ("WHO'S MORE LIKELY TO...")
+     *************************************************************************/
+    function renderGamesTab() {
+      const allLikely = getAllLikelyPrompts();
+      const likelyList = getFilteredLikelyPrompts();
+      const currentItem = likelyList[state.game.roundIndex % likelyList.length];
+      const catMeta = getCategoryMeta('games', currentItem.cat);
+      const me = state.activePartner;
+      const other = getOtherPartner(me);
+      const myVote = state.game.votes[me];
+      const bothVoted = Boolean(state.game.votes.p1 && state.game.votes.p2);
+
+      const gamePillsHtml = [
+        `<button onclick="setGameFilter('all')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${!state.game.filter || state.game.filter === 'all' ? 'bg-lush text-forest-bg shadow-sm font-bold' : 'bg-forest-card border border-sage-border text-sage-text'}">All (${allLikely.length})</button>`,
+        ...Object.values(GAME_CATEGORIES).map(c => `
+          <button onclick="setGameFilter('${c.id}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${state.game.filter === c.id ? 'bg-lush text-forest-bg shadow-sm font-bold' : 'bg-forest-card border border-sage-border text-sage-text'}">${c.name}</button>
+        `)
+      ].join('');
+
+      let bodyHtml = '';
+      if (bothVoted) {
+        const matched = state.game.votes.p1 === state.game.votes.p2;
+        bodyHtml = `
+          <div class="space-y-4 animate-in">
+            <div class="p-3.5 rounded-2xl text-center font-bold text-sm ${matched ? 'bg-lush/20 text-lush-glow border border-lush/30' : 'bg-coral-soft text-coral border border-coral/30'}">
+              ${matched ? `✨ Total Match! You both picked ${escapeHtml(getPartnerName(state.game.votes.p1))}!` : `😄 Plot Twist! You voted differently.`}
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-2xl bg-lush/15 border border-lush/25 text-center">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-lush-glow block">${escapeHtml(getPartnerName('p1'))} voted</span>
+                <span class="font-display font-bold text-base text-cream">${escapeHtml(getPartnerName(state.game.votes.p1))}</span>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-coral-soft border border-coral/25 text-center">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-coral block">${escapeHtml(getPartnerName('p2'))} voted</span>
+                <span class="font-display font-bold text-base text-cream">${escapeHtml(getPartnerName(state.game.votes.p2))}</span>
+              </div>
+            </div>
+            <button onclick="nextGameRound()" class="w-full py-3 rounded-2xl bg-lush hover:bg-lush-light text-forest-bg text-sm font-extrabold shadow-sm active:scale-95 transition">Next Round →</button>
+          </div>
+        `;
+      } else if (myVote) {
+        bodyHtml = `
+          <div class="p-4 rounded-2xl bg-forest-deep border border-lush/30 text-cream text-center space-y-3 animate-in">
+            <p class="text-xs text-sage-text">🔒 ${escapeHtml(getPartnerName(me))}'s vote is locked! Waiting for <strong class="text-cream">${escapeHtml(getPartnerName(other))}</strong>.</p>
+            <button onclick="switchPartner('${other}')" class="w-full py-2.5 rounded-xl bg-lush text-forest-bg text-xs font-extrabold active:scale-95 transition">Switch to ${escapeHtml(getPartnerName(other))}</button>
+          </div>
+        `;
+      } else {
+        bodyHtml = `
+          <div class="space-y-3">
+            <p class="text-center text-xs font-medium text-sage-text">Tap who ${escapeHtml(getPartnerName(me))} thinks is more likely:</p>
+            <div class="grid grid-cols-2 gap-3">
+              <button onclick="castGameVote('p1')" class="py-4 px-3 rounded-2xl bg-lush/20 hover:bg-lush/30 border-2 border-lush/40 text-cream font-display font-bold text-base active:scale-95 transition">${escapeHtml(getPartnerName('p1'))}</button>
+              <button onclick="castGameVote('p2')" class="py-4 px-3 rounded-2xl bg-coral-soft hover:bg-coral/25 border-2 border-coral/40 text-cream font-display font-bold text-base active:scale-95 transition">${escapeHtml(getPartnerName('p2'))}</button>
+            </div>
+            <button onclick="nextGameRound()" class="w-full py-2 text-xs font-semibold text-sage-text hover:text-cream transition">Skip this prompt</button>
+          </div>
+        `;
+      }
+
+      return `
+        <section class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="font-display font-bold text-xl text-cream">Who's More Likely?</h2>
+              <p class="text-xs text-sage-text">Vote blindly to see if you agree</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openCustomPromptModal('games', '${state.game.filter && state.game.filter !== 'all' ? state.game.filter : 'quirks'}')" class="px-2.5 py-1.5 rounded-xl bg-lush/20 text-lush-glow hover:bg-lush/30 border border-lush/25 text-xs font-bold active:scale-95 transition">+ Add</button>
+              <button onclick="openAIGeneratorFromHeader('games', '${state.game.filter && state.game.filter !== 'all' ? state.game.filter : 'quirks'}')" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-coral to-blush text-forest-bg text-xs font-extrabold active:scale-95 transition shadow-sm">✨ AI</button>
+              <div class="bg-forest-card border border-sage-border rounded-xl px-2.5 py-1 text-center shadow-sm">
+                <span class="text-[9px] font-bold uppercase tracking-wider text-sage-text block leading-none">Matches</span>
+                <span class="font-sans font-extrabold text-xs text-lush-light">${state.game.matches}/${state.game.played}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+            ${gamePillsHtml}
+          </div>
+
+          <div class="card-cozy rounded-3xl p-6 space-y-6">
+            <div class="text-center space-y-2.5">
+              <div class="flex items-center justify-center gap-1.5">
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${catMeta.badge}">${catMeta.name}</span>
+                ${currentItem.source === 'ai' ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blush-soft text-blush">✨ AI</span>` : ''}
+                ${currentItem.source === 'custom' ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-lush/20 text-lush-glow">Custom</span>` : ''}
+              </div>
+              <span class="inline-block text-[11px] font-bold uppercase tracking-widest text-coral">Who is more likely to...</span>
+              <p class="font-display font-semibold text-xl text-cream leading-snug">${escapeHtml(currentItem.text)}</p>
+            </div>
+            ${bodyHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    function setGameFilter(catId) {
+      state.game.filter = catId;
+      state.game.roundIndex = 0;
+      state.game.votes = { p1: null, p2: null };
+      saveState(false);
+      renderAll();
+    }
+
+    function castGameVote(choice) {
+      state.game.votes[state.activePartner] = choice;
+      if (state.game.votes.p1 && state.game.votes.p2) {
+        state.game.played += 1;
+        if (state.game.votes.p1 === state.game.votes.p2) state.game.matches += 1;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function nextGameRound() {
+      const likelyList = getFilteredLikelyPrompts();
+      state.game.roundIndex = (state.game.roundIndex + 1) % likelyList.length;
+      state.game.votes = { p1: null, p2: null };
+      saveState();
+      renderAll();
+    }
+
+    /*************************************************************************
+     * 11. TAB 4: ALIGNMENT QUIZZES
+     *************************************************************************/
+    function renderQuizzesTab() {
+      const packs = getAllQuizPacks();
+      const activePack = packs.find(p => p.id === state.quizzes.activePackId) || packs[0];
+      state.quizzes.activePackId = activePack.id;
+
+      const resp = state.quizzes.responses[activePack.id] || { p1: null, p2: null };
+      const me = state.activePartner;
+      const other = getOtherPartner(me);
+      const myDone = Array.isArray(resp[me]) && resp[me].length === activePack.questions.length;
+      const bothDone = Array.isArray(resp.p1) && Array.isArray(resp.p2) &&
+        resp.p1.length === activePack.questions.length && resp.p2.length === activePack.questions.length;
+
+      const packPills = packs.map(p => `
+        <button onclick="selectQuizPack('${p.id}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${activePack.id === p.id ? 'bg-lush text-forest-bg shadow-sm font-bold' : 'bg-forest-card border border-sage-border text-sage-text'}">
+          ${escapeHtml(p.title)}
+        </button>
+      `).join('');
+
+      let contentHtml = '';
+      if (bothDone) {
+        let totalDiff = 0;
+        const maxDiff = activePack.questions.length * 4;
+        activePack.questions.forEach((_, i) => {
+          totalDiff += Math.abs((resp.p1[i] || 3) - (resp.p2[i] || 3));
+        });
+        const alignPct = Math.round((1 - totalDiff / Math.max(maxDiff, 1)) * 100);
+
+        contentHtml = `
+          <div class="space-y-4 animate-in">
+            <div class="bg-gradient-to-br from-lush-dark via-[#1D4A38] to-[#3B2B30] border border-sage-border text-cream rounded-3xl p-5 text-center space-y-1.5 shadow-md">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-lush-glow">${escapeHtml(activePack.title)}</span>
+              <div class="font-display font-bold text-4xl">${alignPct}%</div>
+              <p class="text-xs text-sage-text">Alignment Score • Tap Retake below anytime</p>
+            </div>
+
+            <div class="space-y-3">
+              ${activePack.questions.map((q, i) => {
+                const v1 = resp.p1[i] || 3;
+                const v2 = resp.p2[i] || 3;
+                const diff = Math.abs(v1 - v2);
+                const tag = diff <= 1
+                  ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-lush/20 text-lush-glow shrink-0">In Sync</span>'
+                  : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-coral-soft text-coral shrink-0">Great Talk Topic</span>';
+                return `
+                  <div class="card-cozy rounded-2xl p-4 space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <p class="text-xs font-semibold text-cream leading-snug">${escapeHtml(q)}</p>
+                      ${tag}
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-[11px]">
+                      <div class="bg-lush/15 border border-lush/25 rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+                        <span class="font-semibold text-lush-glow truncate">${escapeHtml(getPartnerName('p1'))}</span>
+                        <span class="font-extrabold text-cream">${v1}/5</span>
+                      </div>
+                      <div class="bg-coral-soft border border-coral/25 rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+                        <span class="font-semibold text-coral truncate">${escapeHtml(getPartnerName('p2'))}</span>
+                        <span class="font-extrabold text-cream">${v2}/5</span>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <button onclick="resetQuizPack('${activePack.id}')" class="w-full py-2.5 rounded-2xl bg-forest-card border border-sage-border hover:bg-forest-elevated text-cream text-xs font-bold transition">Retake This Quiz</button>
+          </div>
+        `;
+      } else if (myDone) {
+        contentHtml = `
+          <div class="card-cozy rounded-3xl p-6 text-center space-y-4 animate-in">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-lush/20 text-lush-glow flex items-center justify-center text-xl">🔒</div>
+            <div class="space-y-1">
+              <h3 class="font-display font-bold text-base text-cream">${escapeHtml(getPartnerName(me))}'s Quiz Locked!</h3>
+              <p class="text-xs text-sage-text">Waiting for <strong class="text-cream">${escapeHtml(getPartnerName(other))}</strong> to finish "${escapeHtml(activePack.title)}" to reveal your alignment score.</p>
+            </div>
+            <button onclick="switchPartner('${other}')" class="w-full py-3 rounded-2xl bg-lush text-forest-bg text-xs font-extrabold shadow-sm active:scale-95 transition">Switch to ${escapeHtml(getPartnerName(other))}</button>
+          </div>
+        `;
+      } else {
+        contentHtml = `
+          <div class="card-cozy rounded-3xl p-5 space-y-5">
+            <div>
+              <h3 class="font-display font-bold text-base text-cream">${escapeHtml(activePack.title)}</h3>
+              <p class="text-xs text-sage-text">${escapeHtml(activePack.desc)}</p>
+            </div>
+
+            <div class="space-y-4">
+              ${activePack.questions.map((q, i) => `
+                <div class="p-3.5 rounded-2xl bg-forest-elevated border border-sage-border space-y-2.5">
+                  <p class="text-xs font-semibold text-cream leading-snug">${i + 1}. ${escapeHtml(q)}</p>
+                  <div class="grid grid-cols-5 gap-1.5" data-quiz-q="${i}">
+                    ${[1, 2, 3, 4, 5].map(val => `
+                      <button type="button" onclick="pickQuizRating(${i}, ${val}, this)" class="quiz-btn-${i} py-2 rounded-xl text-xs font-bold border transition ${val === 3 ? 'bg-lush text-forest-bg border-lush' : 'bg-forest-card text-sage-text border-sage-border'}" data-val="${val}">
+                        ${val}
+                      </button>
+                    `).join('')}
+                  </div>
+                  <div class="flex justify-between text-[10px] font-medium text-sage-muted px-0.5">
+                    <span>Strongly Disagree</span>
+                    <span>Strongly Agree</span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <button onclick="submitQuizPack('${activePack.id}', ${activePack.questions.length})" class="w-full py-3 rounded-2xl bg-gradient-to-r from-lush to-lush-dark text-forest-bg text-sm font-extrabold shadow-md active:scale-[0.99] transition">
+              Lock ${escapeHtml(getPartnerName(me))}'s Answers 🔒
+            </button>
+          </div>
+        `;
+      }
+
+      return `
+        <section class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h2 class="font-display font-bold text-xl text-cream">Alignment Quizzes</h2>
+              <p class="text-xs text-sage-text">1-to-5 scale — compare where you're in sync</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="openCustomPromptModal('quizzes', '${activePack.id}')" class="px-2.5 py-1.5 rounded-xl bg-lush/20 text-lush-glow hover:bg-lush/30 border border-lush/25 text-xs font-bold active:scale-95 transition">+ Add</button>
+              <button onclick="openAIGeneratorFromHeader('quizzes', '${activePack.id}')" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-coral to-blush text-forest-bg text-xs font-extrabold active:scale-95 transition shadow-sm">✨ AI</button>
+            </div>
+          </div>
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+            ${packPills}
+          </div>
+          ${contentHtml}
+        </section>
+      `;
+    }
+
+    let tempQuizRatings = {};
+    function pickQuizRating(qIdx, val) {
+      tempQuizRatings[qIdx] = val;
+      document.querySelectorAll(`.quiz-btn-${qIdx}`).forEach(b => {
+        if (Number(b.dataset.val) === val) {
+          b.className = `quiz-btn-${qIdx} py-2 rounded-xl text-xs font-bold border transition bg-lush text-forest-bg border-lush`;
+        } else {
+          b.className = `quiz-btn-${qIdx} py-2 rounded-xl text-xs font-bold border transition bg-forest-card text-sage-text border-sage-border`;
+        }
+      });
+    }
+
+    function selectQuizPack(packId) {
+      state.quizzes.activePackId = packId;
+      tempQuizRatings = {};
+      saveState(false);
+      renderAll();
+    }
+
+    function submitQuizPack(packId, count) {
+      const answers = [];
+      for (let i = 0; i < count; i++) answers.push(tempQuizRatings[i] || 3);
+      if (!state.quizzes.responses[packId]) state.quizzes.responses[packId] = { p1: null, p2: null };
+      state.quizzes.responses[packId][state.activePartner] = answers;
+      tempQuizRatings = {};
+      saveState();
+      renderAll();
+      showToast('Quiz answers locked!');
+    }
+
+    function resetQuizPack(packId) {
+      state.quizzes.responses[packId] = { p1: null, p2: null };
+      tempQuizRatings = {};
+      saveState();
+      renderAll();
+      showToast('Quiz reset!');
+    }
+
+    /*************************************************************************
+     * 12. TAB 5: SETTINGS, PACE CONTROL & PROMPT STUDIO
+     *************************************************************************/
+    function renderToggleSwitch(isOn, onClickStr) {
+      return `
+        <button type="button" onclick="${onClickStr}" class="w-12 h-7 rounded-full p-1 transition-colors duration-200 shrink-0 ${isOn ? 'bg-lush' : 'bg-forest-elevated border border-sage-border'}">
+          <div class="w-5 h-5 rounded-full bg-cream shadow-sm transform transition-transform duration-200 ${isOn ? 'translate-x-5' : 'translate-x-0'}"></div>
+        </button>
+      `;
+    }
+
+    function renderSettingsTab() {
+      const allPrompts = getAllPrompts();
+      const homeFeatureItems = [
+        { id: 'vibePings', name: 'Vibe Pings ("Thinking of You")', desc: 'One-tap check-in strip at the top of Daily' },
+        { id: 'specialDates', name: 'Special Dates Countdown', desc: 'Upcoming date nights, trips, and milestones' },
+        { id: 'doodlePad', name: 'Shared Doodle Pad ("Leave a Note")', desc: 'Interactive drawing canvas at the bottom of Daily' }
+      ];
+      const moduleItems = [
+        { id: 'daily', name: 'Daily Questions', desc: 'One blind-reveal prompt per day' },
+        { id: 'decks', name: 'Conversation Decks', desc: 'Swipeable cards for dates & drives' },
+        { id: 'games', name: "Who's More Likely", desc: 'Playful blind voting rounds' },
+        { id: 'quizzes', name: 'Alignment Quizzes', desc: '1-to-5 scale compatibility check-ins' }
+      ];
+
+      return `
+        <section class="space-y-5">
+          <div>
+            <h2 class="font-display font-bold text-xl text-cream">Settings & Pace Control</h2>
+            <p class="text-xs text-sage-text">Toggle features, modules, and categories on/off anytime</p>
+          </div>
+
+          <!-- Home Screen Features -->
+          <div class="card-cozy rounded-3xl p-5 space-y-3.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light">Home Screen Features</h3>
+            <div class="divide-y divide-sage-border">
+              ${homeFeatureItems.map(f => `
+                <div class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                  <div>
+                    <p class="text-sm font-bold text-cream">${f.name}</p>
+                    <p class="text-[11px] text-sage-text">${f.desc}</p>
+                  </div>
+                  ${renderToggleSwitch(state.homeFeatures[f.id], `toggleHomeFeature('${f.id}')`)}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Core Modules -->
+          <div class="card-cozy rounded-3xl p-5 space-y-3.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light">Core Modules</h3>
+            <div class="divide-y divide-sage-border">
+              ${moduleItems.map(m => `
+                <div class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                  <div>
+                    <p class="text-sm font-bold text-cream">${m.name}</p>
+                    <p class="text-[11px] text-sage-text">${m.desc}</p>
+                  </div>
+                  ${renderToggleSwitch(state.modules[m.id], `toggleModule('${m.id}')`)}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Question Categories -->
+          <div class="card-cozy rounded-3xl p-5 space-y-3.5">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light">Question Categories</h3>
+              <p class="text-[11px] text-sage-text">Controls Daily Questions & Conversation Decks</p>
+            </div>
+            <div class="divide-y divide-sage-border">
+              ${Object.values(CATEGORIES).map(c => {
+                const count = allPrompts.filter(p => p.cat === c.id).length;
+                return `
+                  <div class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <p class="text-sm font-bold text-cream">${c.name}</p>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${c.badge}">${count}</span>
+                        ${c.unlockLabel ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blush-soft text-blush border border-blush/25">${c.unlockLabel}</span>` : ''}
+                      </div>
+                      <p class="text-[11px] text-sage-text mt-0.5">${c.desc}</p>
+                    </div>
+                    ${renderToggleSwitch(state.enabledCategories[c.id], `toggleCategory('${c.id}')`)}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Prompt Studio -->
+          ${renderPromptStudioSection()}
+
+          <!-- Couple Profile & Privacy -->
+          <div class="card-cozy rounded-3xl p-5 space-y-4">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light">Couple Profile & Privacy</h3>
+            <div>
+              <label class="block text-xs font-semibold text-sage-text mb-1">App / Couple Title</label>
+              <input type="text" value="${escapeHtml(state.appTitle)}" onchange="updateProfileField('appTitle', this.value)" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2.5 text-sm text-cream focus:outline-none focus:ring-2 focus:ring-lush" />
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-sage-text mb-1">Partner 1 Name</label>
+                <input type="text" value="${escapeHtml(state.partners.p1)}" onchange="updateProfileField('p1', this.value)" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2.5 text-sm text-cream focus:outline-none focus:ring-2 focus:ring-lush" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-sage-text mb-1">Partner 2 Name</label>
+                <input type="text" value="${escapeHtml(state.partners.p2)}" onchange="updateProfileField('p2', this.value)" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2.5 text-sm text-cream focus:outline-none focus:ring-2 focus:ring-lush" />
+              </div>
+            </div>
+            <div class="pt-2 border-t border-sage-border flex items-center justify-between">
+              <div>
+                <p class="text-sm font-bold text-cream">4-Digit Privacy PIN Lock</p>
+                <p class="text-[11px] text-sage-text">Require a passcode to open the app</p>
+              </div>
+              ${renderToggleSwitch(state.pinEnabled, 'togglePinLock()')}
+            </div>
+            ${state.pinEnabled ? `
+              <div class="flex items-center gap-2">
+                <input id="pinCodeInput" type="password" maxlength="4" inputmode="numeric" value="${escapeHtml(state.pinCode)}" placeholder="4 digits" class="flex-1 rounded-xl border border-sage-border bg-forest-elevated px-3 py-2 text-sm tracking-widest font-bold text-center text-cream focus:outline-none focus:ring-2 focus:ring-lush" />
+                <button onclick="savePinCode()" class="px-4 py-2 rounded-xl bg-lush text-forest-bg text-xs font-extrabold">Save PIN</button>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Optional Firebase Cloud Sync -->
+          <details class="card-cozy rounded-3xl p-5">
+            <summary class="text-xs font-extrabold uppercase tracking-wider text-lush-light cursor-pointer flex items-center justify-between list-none">
+              <span>Firebase Cloud Sync (Optional)</span>
+              <span class="text-sage-muted">▾</span>
+            </summary>
+            <div class="mt-3 space-y-3">
+              <p class="text-[11px] text-sage-text leading-relaxed">
+                Ready for live two-phone sync on GitHub Pages? Paste your free Firebase Web App config JSON and a shared Room Code below.
+              </p>
+              <div>
+                <label class="block text-[11px] font-semibold text-sage-text mb-1">Shared Room Code</label>
+                <input id="fbRoomInput" type="text" value="${escapeHtml(state.firebase.roomCode)}" placeholder="e.g. DENVER-2026" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2 text-xs font-mono text-cream placeholder-sage-muted focus:outline-none focus:ring-2 focus:ring-lush" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-sage-text mb-1">Firebase Config JSON</label>
+                <textarea id="fbConfigInput" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2 text-xs font-mono text-cream placeholder-sage-muted focus:outline-none focus:ring-2 focus:ring-lush">${escapeHtml(state.firebase.configJson)}</textarea>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="connectFirebase()" class="flex-1 py-2.5 rounded-xl bg-lush text-forest-bg text-xs font-extrabold">Save & Connect</button>
+                ${state.firebase.enabled ? `<button onclick="disconnectFirebase()" class="px-3.5 py-2.5 rounded-xl bg-coral-soft border border-coral/30 text-coral text-xs font-bold">Disconnect</button>` : ''}
+              </div>
+            </div>
+          </details>
+
+          <!-- Reset Local Data -->
+          <div class="text-center pb-2">
+            <button onclick="handleResetLocalData()" class="text-xs font-semibold ${resetConfirmArmed ? 'text-coral underline font-bold' : 'text-sage-muted hover:text-coral'}">
+              ${resetConfirmArmed ? 'Tap again to confirm resetting all local data' : 'Reset Local Data'}
+            </button>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderPromptStudioSection() {
+      const sub = state.studioSubTab || 'create';
+      const customCount = state.customPrompts.length;
+
+      const catOptionsForMode = (mode, selected) => {
+        const cats = Object.values(getCategoriesForMode(mode));
+        return cats.map(c => `<option value="${c.id}" ${c.id === selected ? 'selected' : ''}>${c.name}</option>`).join('');
+      };
+      const modeOptions = (selected) => Object.entries(MODE_LABELS)
+        .map(([k, v]) => `<option value="${k}" ${k === selected ? 'selected' : ''}>${v}</option>`).join('');
+
+      let bodyHtml = '';
+
+      if (sub === 'create') {
+        bodyHtml = `
+          <div class="space-y-3 pb-4 border-b border-sage-border">
+            <p class="text-xs font-bold text-lush-light">1. Add a Single Prompt</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-semibold text-sage-text mb-1">Target Mode</label>
+                <select id="studioSingleMode" onchange="onStudioModeChange('single')" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-2.5 py-2 text-xs font-medium text-cream focus:outline-none focus:ring-2 focus:ring-lush">
+                  ${modeOptions('daily')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-sage-text mb-1">Target Category</label>
+                <select id="studioSingleCat" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-2.5 py-2 text-xs font-medium text-cream focus:outline-none focus:ring-2 focus:ring-lush">
+                  ${catOptionsForMode('daily', 'playful')}
+                </select>
+              </div>
+            </div>
+            <textarea id="studioSingleText" rows="2" placeholder="${escapeHtml(MODE_PLACEHOLDERS.daily.single)}" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2 text-xs text-cream placeholder-sage-muted focus:outline-none focus:ring-2 focus:ring-lush resize-none"></textarea>
+            <button onclick="saveStudioSinglePrompt()" class="w-full py-2.5 rounded-xl bg-lush hover:bg-lush-light text-forest-bg text-xs font-extrabold shadow-sm active:scale-[0.99] transition">
+              + Save Custom Prompt
+            </button>
+          </div>
+
+          <div class="space-y-3 pt-1">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-bold text-lush-light">2. Bulk Pack Importer</p>
+              <span id="bulkPreviewCount" class="text-[11px] font-bold text-lush-glow bg-lush/20 px-2 py-0.5 rounded-full">0 ready</span>
+            </div>
+            <p class="text-[11px] text-sage-text leading-relaxed">
+              Paste a plain line-by-line list (one prompt per line) OR a JSON array of prompt objects.
+            </p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-semibold text-sage-text mb-1">Default Mode</label>
+                <select id="bulkMode" onchange="onStudioModeChange('bulk')" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-2.5 py-2 text-xs font-medium text-cream focus:outline-none focus:ring-2 focus:ring-lush">
+                  ${modeOptions('daily')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-sage-text mb-1">Default Category</label>
+                <select id="bulkCat" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-2.5 py-2 text-xs font-medium text-cream focus:outline-none focus:ring-2 focus:ring-lush">
+                  ${catOptionsForMode('daily', 'playful')}
+                </select>
+              </div>
+            </div>
+            <textarea id="bulkInput" rows="4" oninput="updateBulkPreviewCount()" placeholder="${escapeHtml(MODE_PLACEHOLDERS.daily.bulk)}" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2 text-xs font-mono text-cream placeholder-sage-muted focus:outline-none focus:ring-2 focus:ring-lush"></textarea>
+            <button onclick="importBulkPack()" class="w-full py-2.5 rounded-xl bg-forest-elevated hover:bg-forest-hover border border-lush/40 text-lush-glow text-xs font-bold shadow-sm active:scale-[0.99] transition">
+              Import Pack to Deck
+            </button>
+          </div>
+        `;
+      } else if (sub === 'ai') {
+        const aiMode = state.ai.mode || 'daily';
+        const validAiCats = getCategoriesForMode(aiMode);
+        const aiCat = validAiCats[state.ai.cat] ? state.ai.cat : getDefaultCategoryForMode(aiMode);
+        state.ai.cat = aiCat;
+        const aiPlaceholder = MODE_PLACEHOLDERS[aiMode]?.nudge || MODE_PLACEHOLDERS.daily.nudge;
+
+        const reviewHtml = aiReviewTray.length > 0 ? `
+          <div class="pt-3 border-t border-sage-border space-y-2.5 animate-in">
+            <div class="flex items-center justify-between">
+              <p class="text-xs font-bold text-cream">Review Generated Prompts (${aiReviewTray.filter(i => i.checked).length}/${aiReviewTray.length})</p>
+              <button onclick="clearAIReviewTray()" class="text-[11px] font-semibold text-coral hover:underline">Discard</button>
+            </div>
+            <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
+              ${aiReviewTray.map((item, idx) => `
+                <label class="flex items-start gap-2.5 p-2.5 rounded-2xl bg-forest-elevated border border-sage-border cursor-pointer">
+                  <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleAIReviewItem(${idx})" class="mt-0.5 rounded accent-lush" />
+                  <span class="text-xs text-cream leading-snug">${escapeHtml(item.text)}</span>
+                </label>
+              `).join('')}
+            </div>
+            <button onclick="commitAIReviewTray()" class="w-full py-2.5 rounded-xl bg-lush hover:bg-lush-light text-forest-bg text-xs font-extrabold shadow-sm">
+              ✓ Add Selected to Deck
+            </button>
+          </div>
+        ` : '';
+
+        bodyHtml = `
+          <div class="space-y-3.5">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-bold text-cream">Gemini API Key</label>
+                <span class="text-[10px] font-semibold text-coral">Stored locally only</span>
+              </div>
+              <div class="flex gap-2">
+                <input id="geminiKeyInput" type="password" value="${escapeHtml(state.ai.apiKey)}" placeholder="AIza..." class="flex-1 rounded-xl border border-sage-border bg-forest-elevated px-3 py-2 text-xs font-mono text-cream placeholder-sage-muted focus:outline-none focus:ring-2 focus:ring-lush" />
+                <button onclick="saveGeminiKey()" class="px-4 py-2 rounded-xl bg-lush/20 text-lush-glow hover:bg-lush/30 border border-lush/25 text-xs font-bold">Save</button>
+              </div>
+              <details class="pt-0.5">
+                <summary class="text-[11px] font-semibold text-sage-text hover:text-cream cursor-pointer list-none">▸ How to get a free Gemini API key (3 steps)</summary>
+                <ol class="mt-1.5 pl-4 list-decimal text-[11px] text-sage-text space-y-1 bg-forest-elevated p-2.5 rounded-xl border border-sage-border">
+                  <li>Visit <strong class="text-cream">aistudio.google.com</strong> and sign in with Google.</li>
+                  <li>Click <strong class="text-cream">Get API key → Create API key</strong> (free tier).</li>
+                  <li>Paste it above and tap <strong class="text-cream">Save</strong> (never synced to cloud).</li>
+                </ol>
+              </details>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-semibold text-sage-text mb-1">Target Mode</label>
+                <select id="aiMode" onchange="updateAIMode(this.value)" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-2.5 py-2 text-xs font-medium text-cream focus:outline-none focus:ring-2 focus:ring-lush">
+                  ${modeOptions(aiMode)}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-sage-text mb-1">Target Category</label>
+                <select id="aiCat" onchange="updateAIField('cat', this.value)" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-2.5 py-2 text-xs font-medium text-cream focus:outline-none focus:ring-2 focus:ring-lush">
+                  ${catOptionsForMode(aiMode, aiCat)}
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              ${[5, 10, 20].map(sz => `
+                <button onclick="updateAIField('batchSize', ${sz})" class="py-2 rounded-xl text-xs font-bold border transition ${state.ai.batchSize === sz ? 'bg-lush text-forest-bg border-lush' : 'bg-forest-elevated text-sage-text border-sage-border'}">
+                  ${sz} Prompts
+                </button>
+              `).join('')}
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-sage-text mb-1">Optional Tone / Topic Nudge</label>
+              <input id="aiNudge" type="text" value="${escapeHtml(state.ai.nudge)}" onchange="updateAIField('nudge', this.value)" placeholder="${escapeHtml(aiPlaceholder)}" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2 text-xs text-cream placeholder-sage-muted focus:outline-none focus:ring-2 focus:ring-lush" />
+            </div>
+
+            <button onclick="generateWithGemini()" ${aiLoading ? 'disabled' : ''} class="w-full py-3 rounded-2xl bg-gradient-to-r from-lush via-lush-dark to-coral text-cream text-xs font-extrabold shadow-md active:scale-[0.99] transition disabled:opacity-60">
+              ${aiLoading ? '✨ Generating fresh prompts...' : `✨ Generate ${state.ai.batchSize} Prompts with Gemini`}
+            </button>
+
+            ${reviewHtml}
+          </div>
+        `;
+      } else {
+        const filtered = state.customPrompts.filter(p => {
+          if (state.manageFilter === 'ai') return p.source === 'ai';
+          if (state.manageFilter === 'custom') return p.source !== 'ai';
+          return true;
+        });
+
+        bodyHtml = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex gap-1.5">
+                ${['all', 'custom', 'ai'].map(f => `
+                  <button onclick="setManageFilter('${f}')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition ${state.manageFilter === f ? 'bg-lush text-forest-bg' : 'bg-forest-elevated text-sage-text border border-sage-border'}">
+                    ${f === 'all' ? 'All' : f === 'ai' ? '✨ AI' : 'Custom'}
+                  </button>
+                `).join('')}
+              </div>
+              ${customCount > 0 ? `
+                <div class="flex items-center gap-2">
+                  <button onclick="exportCustomPrompts()" class="text-[11px] font-bold text-lush-glow hover:underline">Copy JSON</button>
+                  <button onclick="downloadCustomPrompts()" class="text-[11px] font-bold text-coral hover:underline">Download</button>
+                </div>
+              ` : ''}
+            </div>
+
+            ${filtered.length === 0 ? `
+              <p class="text-xs text-sage-text text-center py-5">No custom or AI-generated prompts yet. Create or generate some above!</p>
+            ` : `
+              <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
+                ${filtered.map(p => {
+                  const meta = getCategoryMeta(p.mode || 'daily', p.cat);
+                  return `
+                    <div class="p-3 rounded-2xl bg-forest-elevated border border-sage-border flex items-start justify-between gap-2">
+                      <div class="space-y-1 min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${meta.badge}">${meta.name}</span>
+                          <span class="text-[10px] font-semibold text-sage-text">${MODE_LABELS[p.mode || 'daily']}</span>
+                          <span class="text-[10px] font-bold ${p.source === 'ai' ? 'text-blush' : 'text-lush-glow'}">${p.source === 'ai' ? '✨ AI' : 'Custom'}</span>
+                        </div>
+                        <p class="text-xs text-cream leading-snug">${escapeHtml(p.text)}</p>
+                      </div>
+                      <button onclick="deleteCustomPrompt('${p.id}')" class="p-1.5 rounded-lg text-coral hover:bg-coral-soft shrink-0" title="Delete prompt">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      return `
+        <div id="promptStudioSection" class="card-cozy rounded-3xl p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light">Prompt Studio</h3>
+              <p class="text-[11px] text-sage-text">Create, bulk-import, or generate endless prompts</p>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-coral-soft text-coral border border-coral/25 shrink-0">${customCount} added</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1 bg-forest-deep p-1 rounded-2xl border border-sage-border">
+            <button onclick="setStudioSubTab('create')" class="py-2 rounded-xl text-xs font-bold transition ${sub === 'create' ? 'bg-forest-elevated text-cream shadow-sm' : 'text-sage-muted'}">Create / Import</button>
+            <button onclick="setStudioSubTab('ai')" class="py-2 rounded-xl text-xs font-bold transition ${sub === 'ai' ? 'bg-forest-elevated text-cream shadow-sm' : 'text-sage-muted'}">✨ AI Generator</button>
+            <button onclick="setStudioSubTab('manage')" class="py-2 rounded-xl text-xs font-bold transition ${sub === 'manage' ? 'bg-forest-elevated text-cream shadow-sm' : 'text-sage-muted'}">Manage (${customCount})</button>
+          </div>
+
+          ${bodyHtml}
+        </div>
+      `;
+    }
+
+    /*************************************************************************
+     * 13. SETTINGS & PROMPT STUDIO ACTIONS
+     *************************************************************************/
+    function toggleHomeFeature(id) {
+      state.homeFeatures[id] = !state.homeFeatures[id];
+      saveState();
+      renderAll();
+    }
+
+    function toggleModule(id) {
+      state.modules[id] = !state.modules[id];
+      saveState();
+      renderAll();
+    }
+
+    function toggleCategory(id) {
+      const enabledIds = Object.keys(CATEGORIES).filter(k => state.enabledCategories[k]);
+      if (state.enabledCategories[id] && enabledIds.length <= 1) {
+        showToast('Keep at least one category turned on!');
+        return;
+      }
+      state.enabledCategories[id] = !state.enabledCategories[id];
+      ensureDailyPrompt();
+      saveState();
+      renderAll();
+    }
+
+    function updateProfileField(field, value) {
+      const clean = (value || '').trim();
+      if (!clean) return;
+      if (field === 'appTitle') state.appTitle = clean;
+      else if (field === 'p1') state.partners.p1 = clean;
+      else if (field === 'p2') state.partners.p2 = clean;
+      saveState();
+      renderAll();
+      showToast('Profile updated!');
+    }
+
+    function setStudioSubTab(tab) {
+      state.studioSubTab = tab;
+      saveState(false);
+      renderAll();
+    }
+
+    function onStudioModeChange(section) {
+      if (section === 'single') {
+        const mode = document.getElementById('studioSingleMode')?.value || 'daily';
+        const catSel = document.getElementById('studioSingleCat');
+        const textEl = document.getElementById('studioSingleText');
+        if (catSel) {
+          catSel.innerHTML = Object.values(getCategoriesForMode(mode))
+            .map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        }
+        if (textEl) textEl.placeholder = MODE_PLACEHOLDERS[mode]?.single || MODE_PLACEHOLDERS.daily.single;
+      } else if (section === 'bulk') {
+        const mode = document.getElementById('bulkMode')?.value || 'daily';
+        const catSel = document.getElementById('bulkCat');
+        const textEl = document.getElementById('bulkInput');
+        if (catSel) {
+          catSel.innerHTML = Object.values(getCategoriesForMode(mode))
+            .map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        }
+        if (textEl) textEl.placeholder = MODE_PLACEHOLDERS[mode]?.bulk || MODE_PLACEHOLDERS.daily.bulk;
+        updateBulkPreviewCount();
+      }
+    }
+
+    function updateAIMode(newMode) {
+      state.ai.mode = newMode;
+      state.ai.cat = getDefaultCategoryForMode(newMode);
+      saveState(false);
+      renderAll();
+    }
+
+    function updateAIField(field, value) {
+      state.ai[field] = value;
+      saveState(false);
+      if (field === 'batchSize') renderAll();
+    }
+
+    function saveGeminiKey() {
+      const val = (document.getElementById('geminiKeyInput')?.value || '').trim();
+      state.ai.apiKey = val;
+      saveState(false);
+      showToast(val ? 'Gemini API key saved locally!' : 'API key cleared.');
+    }
+
+    function saveStudioSinglePrompt() {
+      const mode = document.getElementById('studioSingleMode').value;
+      const cat = document.getElementById('studioSingleCat').value;
+      const text = document.getElementById('studioSingleText').value.trim();
+      if (!text) {
+        showToast('Write a prompt first!');
+        return;
+      }
+      state.customPrompts.unshift({
+        id: 'custom_' + Date.now(),
+        mode,
+        cat,
+        text,
+        source: 'custom'
+      });
+      if (mode === 'daily' || mode === 'decks') state.enabledCategories[cat] = true;
+      saveState();
+      renderAll();
+      showToast(`Saved to ${MODE_LABELS[mode]}!`);
+    }
+
+    function parseBulkText(raw, defaultMode, defaultCat) {
+      const trimmed = (raw || '').trim();
+      if (!trimmed) return [];
+      if (trimmed.startsWith('[')) {
+        try {
+          const arr = JSON.parse(trimmed);
+          if (Array.isArray(arr)) {
+            return arr.map(item => {
+              if (typeof item === 'string') return { text: item.trim(), mode: defaultMode, cat: defaultCat };
+              const m = MODE_LABELS[item.mode] ? item.mode : defaultMode;
+              const validCats = getCategoriesForMode(m);
+              return {
+                text: String(item.text || item.question || '').trim(),
+                mode: m,
+                cat: validCats[item.cat] ? item.cat : defaultCat
+              };
+            }).filter(i => i.text.length > 0);
+          }
+        } catch (e) {}
+      }
+      return trimmed
+        .split(/\r?\n/)
+        .map(line => line.replace(/^[\-\*\d\.\)\s]+/, '').trim())
+        .filter(Boolean)
+        .map(text => ({ text, mode: defaultMode, cat: defaultCat }));
+    }
+
+    function updateBulkPreviewCount() {
+      const raw = document.getElementById('bulkInput')?.value || '';
+      const mode = document.getElementById('bulkMode')?.value || 'daily';
+      const cat = document.getElementById('bulkCat')?.value || getDefaultCategoryForMode(mode);
+      const count = parseBulkText(raw, mode, cat).length;
+      const badge = document.getElementById('bulkPreviewCount');
+      if (badge) badge.textContent = `${count} ready`;
+    }
+
+    function importBulkPack() {
+      const raw = document.getElementById('bulkInput')?.value || '';
+      const mode = document.getElementById('bulkMode')?.value || 'daily';
+      const cat = document.getElementById('bulkCat')?.value || getDefaultCategoryForMode(mode);
+      const parsed = parseBulkText(raw, mode, cat);
+      if (parsed.length === 0) {
+        showToast('Paste at least one prompt first!');
+        return;
+      }
+      const now = Date.now();
+      parsed.forEach((item, idx) => {
+        state.customPrompts.unshift({
+          id: `custom_${now}_${idx}`,
+          mode: item.mode,
+          cat: item.cat,
+          text: item.text,
+          source: 'custom'
+        });
+        if (item.mode === 'daily' || item.mode === 'decks') state.enabledCategories[item.cat] = true;
+      });
+      saveState();
+      renderAll();
+      showToast(`Imported ${parsed.length} prompts!`);
+    }
+
+    async function generateWithGemini() {
+      if (aiLoading) return;
+      const keyInput = document.getElementById('geminiKeyInput');
+      if (keyInput) state.ai.apiKey = keyInput.value.trim();
+      const nudgeInput = document.getElementById('aiNudge');
+      if (nudgeInput) state.ai.nudge = nudgeInput.value.trim();
+
+      const mode = state.ai.mode || 'daily';
+      const validCats = getCategoriesForMode(mode);
+      const catId = validCats[state.ai.cat] ? state.ai.cat : getDefaultCategoryForMode(mode);
+      const catObj = getCategoryMeta(mode, catId);
+      const count = state.ai.batchSize || 10;
+      const nudge = state.ai.nudge || '';
+
+      let existingTexts = [];
+      if (mode === 'games') {
+        existingTexts = getAllLikelyPrompts().filter(p => p.cat === catId).map(p => p.text);
+      } else if (mode === 'quizzes') {
+        const pack = getAllQuizPacks().find(p => p.id === catId);
+        existingTexts = pack ? pack.questions : [];
+      } else {
+        existingTexts = getAllPrompts().filter(p => p.cat === catId).map(p => p.text);
+      }
+
+      const formatInstruction = mode === 'games'
+        ? 'Each item must be a short phrase completing "Who is more likely to..." ending with a question mark (do NOT include the words "Who is more likely to").'
+        : mode === 'quizzes'
+        ? 'Each item must be a first-person or couple statement suitable for a 1-to-5 Strongly Disagree to Strongly Agree alignment scale.'
+        : 'Each item must be a warm, grounded, natural-sounding open-ended question for a couple (not clinical therapy-speak).';
+
+      const promptText = [
+        `Generate ${count} fresh, engaging prompts for a couples connection app.`,
+        `Mode: ${MODE_LABELS[mode]}`,
+        `Category: ${catObj.name} (${catObj.desc})`,
+        nudge ? `Tone/Topic Nudge: ${nudge}` : '',
+        formatInstruction,
+        `Avoid repeating or closely paraphrasing any of these existing prompts: ${JSON.stringify(existingTexts.slice(0, 40))}`,
+        `Return ONLY a valid JSON array of strings, with no markdown code fences or extra commentary.`
+      ].filter(Boolean).join('\n');
+
+      aiLoading = true;
+      renderAll();
+
+      try {
+        const apiKey = state.ai.apiKey || '';
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: {
+              temperature: 0.9,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error?.message || `HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+        const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        const list = JSON.parse(cleaned);
+        if (!Array.isArray(list) || list.length === 0) throw new Error('Empty response from Gemini');
+
+        aiReviewTray = list
+          .map(item => typeof item === 'string' ? item.trim() : String(item.text || item.question || '').trim())
+          .filter(Boolean)
+          .map(text => ({ text, mode, cat: catId, checked: true }));
+
+        showToast(`Generated ${aiReviewTray.length} prompts — review below!`);
+      } catch (err) {
+        console.error(err);
+        showToast(`Gemini error: ${err.message}`);
+      } finally {
+        aiLoading = false;
+        renderAll();
+      }
+    }
+
+    function toggleAIReviewItem(idx) {
+      if (aiReviewTray[idx]) aiReviewTray[idx].checked = !aiReviewTray[idx].checked;
+      renderAll();
+    }
+
+    function clearAIReviewTray() {
+      aiReviewTray = [];
+      renderAll();
+    }
+
+    function commitAIReviewTray() {
+      const selected = aiReviewTray.filter(i => i.checked);
+      if (selected.length === 0) {
+        showToast('Select at least one prompt to add!');
+        return;
+      }
+      const now = Date.now();
+      selected.forEach((item, idx) => {
+        state.customPrompts.unshift({
+          id: `ai_${now}_${idx}`,
+          mode: item.mode,
+          cat: item.cat,
+          text: item.text,
+          source: 'ai'
+        });
+        if (item.mode === 'daily' || item.mode === 'decks') state.enabledCategories[item.cat] = true;
+      });
+      aiReviewTray = [];
+      saveState();
+      renderAll();
+      showToast(`Added ${selected.length} AI prompts to your deck!`);
+    }
+
+    function setManageFilter(f) {
+      state.manageFilter = f;
+      renderAll();
+    }
+
+    function deleteCustomPrompt(id) {
+      state.customPrompts = state.customPrompts.filter(p => p.id !== id);
+      saveState();
+      renderAll();
+      showToast('Prompt removed.');
+    }
+
+    function exportCustomPrompts() {
+      copyTextFallback(JSON.stringify(state.customPrompts, null, 2), 'Custom pack JSON copied!');
+    }
+
+    function downloadCustomPrompts() {
+      const blob = new Blob([JSON.stringify(state.customPrompts, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sync-spark-custom-prompts.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded JSON backup!');
+    }
+
+    /*************************************************************************
+     * 14. CUSTOM PROMPT MODAL
+     *************************************************************************/
+    function openCustomPromptModal(defaultMode = 'decks', defaultCat = null) {
+      const modeSel = document.getElementById('customPromptMode');
+      if (modeSel) modeSel.value = defaultMode;
+      onCustomModalModeChange(defaultCat);
+      document.getElementById('customPromptText').value = '';
+      const modal = document.getElementById('customPromptModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function onCustomModalModeChange(preferredCat = null) {
+      const mode = document.getElementById('customPromptMode')?.value || 'decks';
+      const cats = getCategoriesForMode(mode);
+      const sel = document.getElementById('customPromptCategory');
+      if (sel) {
+        sel.innerHTML = Object.values(cats).map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        if (preferredCat && cats[preferredCat]) sel.value = preferredCat;
+      }
+      const ta = document.getElementById('customPromptText');
+      if (ta) ta.placeholder = MODE_PLACEHOLDERS[mode]?.single || MODE_PLACEHOLDERS.daily.single;
+    }
+
+    function closeCustomPromptModal() {
+      const modal = document.getElementById('customPromptModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveCustomPrompt() {
+      const mode = document.getElementById('customPromptMode')?.value || 'decks';
+      const cat = document.getElementById('customPromptCategory').value;
+      const text = document.getElementById('customPromptText').value.trim();
+      if (!text) {
+        showToast('Enter a prompt first!');
+        return;
+      }
+      state.customPrompts.unshift({
+        id: 'custom_' + Date.now(),
+        mode,
+        cat,
+        text,
+        source: 'custom'
+      });
+      if (mode === 'daily' || mode === 'decks') {
+        state.enabledCategories[cat] = true;
+        state.deck.filter = cat;
+        state.deck.currentIndex = 0;
+      } else if (mode === 'games') {
+        state.game.filter = cat;
+        state.game.roundIndex = 0;
+      } else if (mode === 'quizzes') {
+        state.quizzes.activePackId = cat;
+      }
+      saveState();
+      closeCustomPromptModal();
+      renderAll();
+      showToast(`Added to ${MODE_LABELS[mode]}!`);
+    }
+
+    /*************************************************************************
+     * 15. PIN LOCK & RESET
+     *************************************************************************/
+    function togglePinLock() {
+      state.pinEnabled = !state.pinEnabled;
+      saveState();
+      renderAll();
+      showToast(state.pinEnabled ? 'Privacy PIN enabled!' : 'Privacy PIN disabled.');
+    }
+
+    function savePinCode() {
+      const val = (document.getElementById('pinCodeInput')?.value || '').trim();
+      if (!/^\d{4}$/.test(val)) {
+        showToast('Enter exactly 4 digits.');
+        return;
+      }
+      state.pinCode = val;
+      saveState();
+      showToast('4-digit PIN updated!');
+    }
+
+    function lockApp() {
+      pinBuffer = '';
+      document.getElementById('pinTitle').textContent = state.appTitle || 'Sync & Spark';
+      document.getElementById('pinError').textContent = '';
+      updatePinDots();
+      const overlay = document.getElementById('pinOverlay');
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function pressPinKey(k) {
+      if (k === 'back') pinBuffer = pinBuffer.slice(0, -1);
+      else if (pinBuffer.length < 4) pinBuffer += k;
+      updatePinDots();
+      if (pinBuffer.length === 4) {
+        if (pinBuffer === state.pinCode) {
+          const overlay = document.getElementById('pinOverlay');
+          overlay.classList.add('hidden');
+          overlay.classList.remove('flex');
+          pinBuffer = '';
+        } else {
+          document.getElementById('pinError').textContent = 'Incorrect passcode — try again';
+          pinBuffer = '';
+          setTimeout(updatePinDots, 350);
+        }
+      }
+    }
+
+    function updatePinDots() {
+      const dots = document.querySelectorAll('#pinDots span');
+      dots.forEach((d, idx) => {
+        if (idx < pinBuffer.length) {
+          d.className = 'w-3.5 h-3.5 rounded-full bg-lush border-2 border-lush';
+        } else {
+          d.className = 'w-3.5 h-3.5 rounded-full border-2 border-sage-text/50';
+        }
+      });
+    }
+
+    function handleResetLocalData() {
+      if (!resetConfirmArmed) {
+        resetConfirmArmed = true;
+        renderAll();
+        setTimeout(() => { resetConfirmArmed = false; renderAll(); }, 5000);
+        return;
+      }
+      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem('syncSparkState_v5_darkforest');
+      localStorage.removeItem('syncSparkState_v4_botanical');
+      localStorage.removeItem('syncSparkState_v3');
+      localStorage.removeItem('syncSparkState_v2');
+      localStorage.removeItem('syncSparkState_v1');
+      localStorage.removeItem(DEVICE_PARTNER_KEY);
+      resetConfirmArmed = false;
+      doodleStrokes = [];
+      state = createDefaultState();
+      ensureDailyPrompt();
+      saveState(false);
+      renderAll();
+      showToast('Local data reset!');
+    }
+
+    /*************************************************************************
+     * 16. FIREBASE FIRESTORE CLOUD SYNC (BAKED-IN AUTO-CONNECT)
+     *************************************************************************/
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) return resolve();
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    async function connectFirebase() {
+      const room = (document.getElementById('fbRoomInput')?.value || '').trim().toUpperCase();
+      const cfgRaw = (document.getElementById('fbConfigInput')?.value || '').trim();
+      if (!room || !cfgRaw) {
+        showToast('Enter both a Room Code and Firebase Config JSON.');
+        return;
+      }
+      try {
+        const cfg = JSON.parse(cfgRaw);
+        state.firebase = { enabled: true, roomCode: room, configJson: cfgRaw };
+        saveState(false);
+        await initFirebaseSync(cfg, room);
+        showToast(`Connected to Room ${room}!`);
+      } catch (e) {
+        showToast('Invalid Firebase Config JSON.');
+      }
+    }
+
+    function disconnectFirebase() {
+      if (firebaseUnsub) { firebaseUnsub(); firebaseUnsub = null; }
+      firebaseDb = null;
+      state.firebase.enabled = false;
+      saveState(false);
+      renderAll();
+      showToast('Switched to Offline / Local Mode.');
+    }
+
+    async function initFirebaseSync(cfg, roomCode) {
+      try {
+        if (!window.firebase) {
+          await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+          await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js');
+        }
+        if (!window.firebase.apps.length) window.firebase.initializeApp(cfg);
+        firebaseDb = window.firebase.firestore();
+        const docRef = firebaseDb.collection('rooms').doc(String(roomCode));
+
+        if (firebaseUnsub) firebaseUnsub();
+        firebaseUnsub = docRef.onSnapshot(
+          snap => {
+            if (!snap.exists) {
+              pushStateToFirebase(state);
+              return;
+            }
+            const remote = snap.data();
+            if (!remote) return;
+            isRemoteUpdating = true;
+            const localPartner = state.activePartner;
+            const localTab = state.activeTab;
+            const localSubTab = state.studioSubTab;
+            const localManageFilter = state.manageFilter;
+            const localKey = state.ai.apiKey;
+            const localFb = state.firebase;
+
+            state = {
+              ...state,
+              ...remote,
+              activePartner: localPartner,
+              activeTab: localTab,
+              studioSubTab: localSubTab,
+              manageFilter: localManageFilter,
+              firebase: localFb,
+              ai: { ...state.ai, ...(remote.ai || {}), apiKey: localKey }
+            };
+            sanitizeState();
+            saveState(false);
+            renderAll();
+            isRemoteUpdating = false;
+          },
+          err => {
+            console.warn('Firestore snapshot error (falling back to local):', err);
+            firebaseDb = null;
+            renderAll();
+          }
+        );
+        renderAll();
+      } catch (e) {
+        console.warn('Firebase sync error (falling back to local):', e);
+        firebaseDb = null;
+        renderAll();
+      }
+    }
+
+    function pushStateToFirebase(data) {
+      if (!firebaseDb || !state.firebase.roomCode) return;
+      try {
+        const payload = JSON.parse(JSON.stringify(data));
+        // Keep personal device preferences strictly in localStorage
+        delete payload.activePartner;
+        delete payload.activeTab;
+        delete payload.studioSubTab;
+        delete payload.manageFilter;
+        delete payload.firebase;
+        if (payload.ai) payload.ai.apiKey = '';
+        firebaseDb.collection('rooms').doc(String(state.firebase.roomCode)).set(payload, { merge: true });
+      } catch (e) {
+        console.warn('Cloud push error:', e);
+      }
+    }
+
+    /*************************************************************************
+     * 17. MAIN RENDERER & BOOTSTRAP
+     *************************************************************************/
+    function renderAll() {
+      try {
+        renderHeaderAndNav();
+        const main = document.getElementById('mainContent');
+        if (state.activeTab === 'daily') {
+          main.innerHTML = renderDailyTab();
+          if (state.homeFeatures.doodlePad) {
+            requestAnimationFrame(initDoodleCanvas);
+          }
+        } else if (state.activeTab === 'decks') {
+          main.innerHTML = renderDecksTab();
+        } else if (state.activeTab === 'games') {
+          main.innerHTML = renderGamesTab();
+        } else if (state.activeTab === 'quizzes') {
+          main.innerHTML = renderQuizzesTab();
+        } else {
+          main.innerHTML = renderSettingsTab();
+        }
+      } catch (err) {
+        console.error('Render error:', err);
+        document.getElementById('mainContent').innerHTML = `
+          <div class="card-cozy rounded-3xl p-6 text-center space-y-3">
+            <p class="font-display font-bold text-cream">Something hiccuped while loading</p>
+            <p class="text-xs text-sage-text">${escapeHtml(err.message)}</p>
+            <button onclick="localStorage.clear(); location.reload();" class="px-4 py-2 rounded-xl bg-lush text-forest-bg text-xs font-extrabold">Reset & Reload</button>
+          </div>
+        `;
+      }
+    }
+
+    window.addEventListener('resize', () => {
+      if (state.activeTab === 'daily' && state.homeFeatures.doodlePad) {
+        initDoodleCanvas();
+      }
+    });
+
+    window.onload = function () {
+      loadState();
+      renderAll();
+
+      // Show first-open partner picker if this device hasn't chosen yet
+      let hasDevicePartner = false;
+      try {
+        const savedP = localStorage.getItem(DEVICE_PARTNER_KEY);
+        hasDevicePartner = (savedP === 'p1' || savedP === 'p2');
+      } catch (e) {}
+
+      if (!hasDevicePartner) {
+        showWelcomePartnerOverlay();
+      } else if (state.pinEnabled) {
+        lockApp();
+      }
+
+      // Auto-connect to baked-in Firebase Firestore room
+      if (state.firebase.enabled) {
+        try {
+          const cfg = state.firebase.configJson
+            ? JSON.parse(state.firebase.configJson)
+            : DEFAULT_FIREBASE_CONFIG;
+          const room = state.firebase.roomCode || DEFAULT_ROOM_CODE;
+          initFirebaseSync(cfg, room);
+        } catch (e) {
+          initFirebaseSync(DEFAULT_FIREBASE_CONFIG, DEFAULT_ROOM_CODE);
+        }
+      }
+    };
+  </script>
+</body>
+</html>
