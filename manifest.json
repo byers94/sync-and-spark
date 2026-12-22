@@ -1,0 +1,25 @@
+{
+"name": "Sync & Spark",
+"short_name": "Sync & Spark",
+"description": "Daily questions, conversation decks, games, and shared notes for Raleigh & Scotti.",
+"start_url": "./index.html",
+"scope": "./",
+"display": "standalone",
+"orientation": "portrait",
+"background_color": "#0D1B16",
+"theme_color": "#0D1B16",
+"icons": [
+{
+"src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230D1B16'/%3E%3Cpath d='M52 86C52 86 24 68 24 48C24 37 32 30 42 30C49 30 55 34 58 40C61 34 67 30 74 30C84 30 92 37 92 48C92 68 64 86 64 86H52Z' fill='%2334A879' opacity='0.92'/%3E%3Cpath d='M72 96C72 96 46 79 46 60C46 50 53 43 62 43C68 43 74 47 77 52C80 47 86 43 92 43C101 43 108 50 108 60C108 79 82 96 82 96H72Z' fill='%23F27A6B' opacity='0.9'/%3E%3Cpath d='M95 22L98 30L106 33L98 36L95 44L92 36L84 33L92 30Z' fill='%23EAB308'/%3E%3C/svg%3E",
+"sizes": "192x192",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+},
+{
+"src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230D1B16'/%3E%3Cpath d='M52 86C52 86 24 68 24 48C24 37 32 30 42 30C49 30 55 34 58 40C61 34 67 30 74 30C84 30 92 37 92 48C92 68 64 86 64 86H52Z' fill='%2334A879' opacity='0.92'/%3E%3Cpath d='M72 96C72 96 46 79 46 60C46 50 53 43 62 43C68 43 74 47 77 52C80 47 86 43 92 43C101 43 108 50 108 60C108 79 82 96 82 96H72Z' fill='%23F27A6B' opacity='0.9'/%3E%3Cpath d='M95 22L98 30L106 33L98 36L95 44L92 36L84 33L92 30Z' fill='%23EAB308'/%3E%3C/svg%3E",
+"sizes": "512x512",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+}
+]
+}
