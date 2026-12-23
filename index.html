@@ -747,6 +747,7 @@
         partners: { p1: 'Raleigh', p2: 'Scotti' },
         activePartner: 'p1',
         activeTab: 'daily',
+        historyFilter: 'all',
         studioSubTab: 'create',
         manageFilter: 'all',
         homeFeatures: {
@@ -781,6 +782,7 @@
           dateKey: getTodayKey(),
           promptId: null,
           answers: { p1: '', p2: '' },
+          pending: [],
           history: []
         },
         deck: {
@@ -793,11 +795,13 @@
           roundIndex: 0,
           votes: { p1: null, p2: null },
           matches: 0,
-          played: 0
+          played: 0,
+          history: []
         },
         quizzes: {
           activePackId: 'commConflict',
-          responses: {}
+          responses: {},
+          history: []
         },
         customPrompts: [],
         ai: {
@@ -864,6 +868,7 @@
               ...def.daily,
               ...(parsed.daily || {}),
               answers: { ...def.daily.answers, ...(parsed.daily?.answers || {}) },
+              pending: Array.isArray(parsed.daily?.pending) ? parsed.daily.pending : [],
               history: Array.isArray(parsed.daily?.history) ? parsed.daily.history : []
             },
             deck: {
@@ -874,12 +879,14 @@
             game: {
               ...def.game,
               ...(parsed.game || {}),
-              votes: { ...def.game.votes, ...(parsed.game?.votes || {}) }
+              votes: { ...def.game.votes, ...(parsed.game?.votes || {}) },
+              history: Array.isArray(parsed.game?.history) ? parsed.game.history : []
             },
             quizzes: {
               ...def.quizzes,
               ...(parsed.quizzes || {}),
-              responses: { ...(parsed.quizzes?.responses || {}) }
+              responses: { ...(parsed.quizzes?.responses || {}) },
+              history: Array.isArray(parsed.quizzes?.history) ? parsed.quizzes.history : []
             },
             ai: { ...def.ai, ...(parsed.ai || {}) },
             firebase: { ...def.firebase, ...(parsed.firebase || {}) },
@@ -932,7 +939,12 @@
       const validAiCats = getCategoriesForMode(state.ai.mode);
       if (!validAiCats[state.ai.cat]) state.ai.cat = getDefaultCategoryForMode(state.ai.mode);
 
-      if (state.activeTab !== 'settings' && !state.modules[state.activeTab]) {
+      if (!Array.isArray(state.daily.pending)) state.daily.pending = [];
+      if (!Array.isArray(state.daily.history)) state.daily.history = [];
+      if (!Array.isArray(state.game.history)) state.game.history = [];
+      if (!Array.isArray(state.quizzes.history)) state.quizzes.history = [];
+
+      if (state.activeTab !== 'settings' && state.activeTab !== 'history' && !state.modules[state.activeTab]) {
         const firstOn = ['daily', 'decks', 'games', 'quizzes'].find(m => state.modules[m]);
         state.activeTab = firstOn || 'settings';
       }
@@ -1079,17 +1091,45 @@
       const pool = getEnabledPrompts();
       if (pool.length === 0) return;
 
+      if (!Array.isArray(state.daily.pending)) state.daily.pending = [];
+      if (!Array.isArray(state.daily.history)) state.daily.history = [];
+
       if (state.daily.dateKey !== today) {
-        if (state.daily.promptId && state.daily.answers.p1 && state.daily.answers.p2) {
+        const hasP1 = Boolean(state.daily.answers.p1 && state.daily.answers.p1.trim());
+        const hasP2 = Boolean(state.daily.answers.p2 && state.daily.answers.p2.trim());
+
+        if (state.daily.promptId && hasP1 && hasP2) {
           const prevPrompt = getPromptById(state.daily.promptId);
           state.daily.history.unshift({
+            id: 'hist_' + Date.now(),
             date: state.daily.dateKey,
+            promptId: state.daily.promptId,
             promptText: prevPrompt.text,
             cat: prevPrompt.cat,
             p1: state.daily.answers.p1,
             p2: state.daily.answers.p2
           });
-          state.daily.history = state.daily.history.slice(0, 30);
+          state.daily.history = state.daily.history.slice(0, 200);
+        } else if (state.daily.promptId && (hasP1 || hasP2)) {
+          // Preserve half-answered questions in the Catch Up queue so neither partner misses out
+          const prevPrompt = getPromptById(state.daily.promptId);
+          const alreadyPending = state.daily.pending.some(
+            item => item.date === state.daily.dateKey && item.promptId === state.daily.promptId
+          );
+          if (!alreadyPending) {
+            state.daily.pending.unshift({
+              id: 'pend_' + Date.now(),
+              date: state.daily.dateKey,
+              promptId: state.daily.promptId,
+              promptText: prevPrompt.text,
+              cat: prevPrompt.cat,
+              answers: {
+                p1: state.daily.answers.p1 || '',
+                p2: state.daily.answers.p2 || ''
+              }
+            });
+            state.daily.pending = state.daily.pending.slice(0, 50);
+          }
         }
         state.daily.dateKey = today;
         state.daily.answers = { p1: '', p2: '' };
@@ -1217,22 +1257,25 @@
         lbl.textContent = 'Offline / Local Mode';
       }
 
+      const pendingCount = (state.daily.pending || []).length;
       const tabs = [
         { id: 'daily', label: 'Daily', enabled: state.modules.daily, icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>' },
         { id: 'decks', label: 'Decks', enabled: state.modules.decks, icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>' },
         { id: 'games', label: 'Games', enabled: state.modules.games, icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>' },
         { id: 'quizzes', label: 'Quizzes', enabled: state.modules.quizzes, icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>' },
+        { id: 'history', label: 'History', enabled: true, badge: pendingCount, icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>' },
         { id: 'settings', label: 'Settings', enabled: true, icon: '<path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>' }
       ].filter(t => t.enabled);
 
       document.getElementById('bottomNavInner').innerHTML = tabs.map(t => {
         const active = state.activeTab === t.id;
         return `
-          <button onclick="switchTab('${t.id}')" class="flex flex-col items-center gap-1 px-3 py-1.5 rounded-2xl transition ${active ? 'text-lush-light' : 'text-sage-muted hover:text-cream'}">
-            <span class="w-10 h-8 rounded-xl flex items-center justify-center transition ${active ? 'bg-lush/20' : ''}">
+          <button onclick="switchTab('${t.id}')" class="flex-1 flex flex-col items-center gap-0.5 px-1 py-1.5 rounded-2xl transition ${active ? 'text-lush-light' : 'text-sage-muted hover:text-cream'}">
+            <span class="relative w-9 h-7 rounded-xl flex items-center justify-center transition ${active ? 'bg-lush/20' : ''}">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="${active ? '2.3' : '1.9'}" viewBox="0 0 24 24">${t.icon}</svg>
+              ${t.badge ? `<span class="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-coral text-forest-bg text-[9px] font-extrabold flex items-center justify-center shadow-sm">${t.badge}</span>` : ''}
             </span>
-            <span class="text-[11px] font-bold">${t.label}</span>
+            <span class="text-[10px] font-bold truncate">${t.label}</span>
           </button>
         `;
       }).join('');
@@ -1247,24 +1290,20 @@
       const latest = history[0] || null;
       const me = state.activePartner;
 
-      let bannerHtml = '';
-      if (latest) {
-        const canReact = latest.from !== me;
-        const reacted = Boolean(latest.hearted);
-        bannerHtml = `
-          <div class="p-3 rounded-2xl bg-gradient-to-r from-lush/20 via-forest-elevated to-coral-soft border border-sage-border flex items-center justify-between gap-2 animate-in">
+      const bannerHtml = latest ? `
+        <div class="p-3 rounded-2xl bg-gradient-to-r from-lush/20 via-forest-elevated to-coral-soft border border-lush/30 flex items-center justify-between gap-2.5 animate-in">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-9 h-9 rounded-xl bg-forest-card border border-sage-border flex items-center justify-center text-lg shrink-0">${escapeHtml(latest.emoji)}</span>
             <div class="min-w-0">
-              <p class="text-xs font-bold text-cream truncate">
-                ${escapeHtml(latest.emoji)} ${escapeHtml(getPartnerName(latest.from))} sent "${escapeHtml(latest.text)}"
-              </p>
-              <p class="text-[10px] font-medium text-sage-text mt-0.5">${formatRelativeTime(latest.ts)}${reacted ? ` • ❤️ Loved by ${escapeHtml(getPartnerName(getOtherPartner(latest.from)))}` : ''}</p>
+              <p class="text-xs font-bold text-cream truncate">${escapeHtml(getPartnerName(latest.from))}: "${escapeHtml(latest.text)}"</p>
+              <p class="text-[10px] text-sage-text">${formatRelativeTime(latest.ts)}${latest.hearted ? ' • ❤️ Loved' : ''}</p>
             </div>
-            <button onclick="reactToLatestPing()" class="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold transition active:scale-90 ${reacted ? 'bg-coral/25 border border-coral/40 text-cream shadow-sm' : canReact ? 'bg-forest-card border border-sage-border text-cream hover:bg-forest-hover' : 'bg-forest-deep border border-sage-border text-sage-muted'}">
-              ${reacted ? '❤️' : '🤍'}
-            </button>
           </div>
-        `;
-      }
+          <button onclick="reactToLatestPing()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border transition shrink-0 active:scale-95 ${latest.hearted ? 'bg-coral-soft border-coral/40 text-coral' : 'bg-forest-card border-sage-border text-sage-text hover:text-cream'}" title="React with a heart">
+            ${latest.hearted ? '❤️' : '🤍'}
+          </button>
+        </div>
+      ` : '';
 
       const miniHistoryHtml = history.length > 1 ? `
         <details class="pt-1">
@@ -1694,12 +1733,13 @@
 
     function closeDoodlePreviewModal() {
       const modal = document.getElementById('doodlePreviewModal');
+      if (!modal) return;
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
 
     function deleteDoodleNote(noteId) {
-      state.doodles.notes = state.doodles.notes.filter(n => n.id !== noteId);
+      state.doodles.notes = (state.doodles.notes || []).filter(n => n.id !== noteId);
       saveState();
       closeDoodlePreviewModal();
       renderAll();
@@ -1707,7 +1747,7 @@
     }
 
     /*************************************************************************
-     * 8. TAB 1: DAILY HOME SCREEN (VIBE PINGS + DAILY Q + DATES + DOODLE PAD)
+     * 8. TAB 1: DAILY HOME SCREEN (VIBE PINGS + DAILY Q + CATCH UP + DATES + DOODLE)
      *************************************************************************/
     function renderDailyTab() {
       ensureDailyPrompt();
@@ -1717,85 +1757,89 @@
       const other = getOtherPartner(me);
       const myAns = state.daily.answers[me] || '';
       const otherAns = state.daily.answers[other] || '';
-      const bothAnswered = Boolean(state.daily.answers.p1 && state.daily.answers.p2);
+      const bothAnswered = Boolean(myAns && otherAns);
 
       let interactionHtml = '';
       if (bothAnswered) {
         interactionHtml = `
-          <div class="space-y-3 pt-2 animate-in">
-            <div class="flex items-center justify-center gap-2 text-xs font-bold text-lush-glow bg-lush/15 border border-lush/30 rounded-2xl py-2 px-3">
-              <span>🔓 Both Answers Unlocked!</span>
+          <div class="space-y-3 pt-1 animate-in">
+            <div class="p-3.5 rounded-2xl bg-lush/15 border border-lush/30 space-y-1">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-lush-glow">${escapeHtml(getPartnerName('p1'))}</span>
+              <p class="text-sm text-cream leading-relaxed">${escapeHtml(state.daily.answers.p1)}</p>
             </div>
-            <div class="grid grid-cols-1 gap-3">
-              <div class="p-4 rounded-2xl bg-lush/15 border border-lush/30 space-y-1">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-lush-glow">${escapeHtml(getPartnerName('p1'))}</span>
-                <p class="text-sm text-cream leading-relaxed">${escapeHtml(state.daily.answers.p1)}</p>
-              </div>
-              <div class="p-4 rounded-2xl bg-coral-soft border border-coral/30 space-y-1">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-coral">${escapeHtml(getPartnerName('p2'))}</span>
-                <p class="text-sm text-cream leading-relaxed">${escapeHtml(state.daily.answers.p2)}</p>
-              </div>
+            <div class="p-3.5 rounded-2xl bg-coral-soft border border-coral/30 space-y-1">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-coral">${escapeHtml(getPartnerName('p2'))}</span>
+              <p class="text-sm text-cream leading-relaxed">${escapeHtml(state.daily.answers.p2)}</p>
             </div>
-            <button onclick="shuffleDailyPrompt()" class="w-full py-2.5 rounded-xl bg-lush hover:bg-lush-light text-forest-bg text-xs font-extrabold shadow-sm active:scale-95 transition">New Question →</button>
+            <button onclick="shuffleDailyPrompt()" class="w-full py-2.5 rounded-2xl bg-forest-elevated hover:bg-forest-hover border border-sage-border text-cream text-xs font-bold transition">
+              Save to History & Load Another Question →
+            </button>
           </div>
         `;
       } else if (myAns) {
         interactionHtml = `
-          <div class="space-y-3 pt-2 animate-in">
-            <div class="p-4 rounded-2xl bg-forest-elevated border border-sage-border space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-lush-light">🔒 Locked (${escapeHtml(getPartnerName(me))})</span>
+          <div class="space-y-3 pt-1 animate-in">
+            <div class="p-3.5 rounded-2xl bg-forest-deep border border-lush/30 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-lush-glow">🔒 ${escapeHtml(getPartnerName(me))}'s Answer Locked</span>
                 <button onclick="editMyDailyAnswer()" class="text-[11px] font-semibold text-sage-text hover:text-cream underline">Edit</button>
               </div>
               <p class="text-sm text-cream leading-relaxed">${escapeHtml(myAns)}</p>
             </div>
-
-            <div class="p-4 rounded-2xl bg-forest-deep border border-lush/30 text-cream text-center space-y-3">
-              <p class="text-xs text-sage-text">Locked — waiting for <strong class="text-cream">${escapeHtml(getPartnerName(other))}</strong> to answer.</p>
-              <div class="flex gap-2">
-                <button onclick="switchPartner('${other}')" class="flex-1 py-2.5 rounded-xl bg-lush text-forest-bg text-xs font-extrabold active:scale-95 transition">Switch to ${escapeHtml(getPartnerName(other))}</button>
-                <button onclick="nudgePartnerDaily()" class="px-3.5 py-2.5 rounded-xl bg-coral-soft border border-coral/30 hover:bg-coral/25 text-coral text-xs font-bold active:scale-95 transition">Nudge 💬</button>
-              </div>
+            <p class="text-xs text-sage-text text-center">Waiting for <strong class="text-cream">${escapeHtml(getPartnerName(other))}</strong> to answer and unlock both!</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="nudgePartnerDaily()" class="py-2.5 rounded-xl bg-forest-elevated hover:bg-forest-hover border border-sage-border text-cream text-xs font-bold active:scale-95 transition">
+                Copy Nudge Text
+              </button>
+              <button onclick="switchPartner('${other}')" class="py-2.5 rounded-xl bg-lush text-forest-bg text-xs font-extrabold active:scale-95 transition">
+                Switch to ${escapeHtml(getPartnerName(other))}
+              </button>
             </div>
           </div>
         `;
       } else {
         interactionHtml = `
-          <div class="space-y-3 pt-2">
+          <div class="space-y-3 pt-1">
             ${otherAns ? `
-              <div class="flex items-center gap-2 text-xs font-semibold text-lush-glow bg-lush/15 border border-lush/30 rounded-2xl px-3.5 py-2.5">
-                <span>🔒</span>
-                <span><strong>${escapeHtml(getPartnerName(other))}</strong> has already answered! Submit yours to unlock both.</span>
+              <div class="px-3 py-2 rounded-xl bg-lush/15 border border-lush/30 text-xs font-semibold text-lush-glow text-center">
+                🔒 ${escapeHtml(getPartnerName(other))} already answered — lock yours in to reveal both!
               </div>
             ` : ''}
             <textarea id="dailyAnswerInput" rows="3" placeholder="Type ${escapeHtml(getPartnerName(me))}'s answer here..." class="w-full rounded-2xl border border-sage-border bg-forest-elevated p-3.5 text-sm text-cream placeholder-sage-muted focus:outline-none focus:ring-2 focus:ring-lush resize-none"></textarea>
-            <button onclick="submitDailyAnswer()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-lush to-lush-dark text-forest-bg text-sm font-extrabold shadow-md active:scale-[0.99] transition">
+            <button onclick="submitDailyAnswer()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-lush to-lush-dark hover:from-lush-light hover:to-lush text-forest-bg text-sm font-extrabold shadow-md active:scale-[0.99] transition">
               Lock My Answer 🔒
             </button>
           </div>
         `;
       }
 
-      const historyHtml = state.daily.history.length > 0 ? `
-        <details class="card-cozy rounded-3xl p-4">
-          <summary class="text-xs font-bold text-lush-light cursor-pointer flex items-center justify-between list-none">
-            <span>Past Unlocked Conversations (${state.daily.history.length})</span>
-            <span class="text-sage-muted">▾</span>
-          </summary>
-          <div class="mt-3 space-y-3 max-h-72 overflow-y-auto pr-1">
-            ${state.daily.history.map(item => `
-              <div class="p-3 rounded-2xl bg-forest-elevated border border-sage-border space-y-1.5">
-                <div class="flex items-center justify-between">
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${getCategoryMeta('daily', item.cat).badge}">${getCategoryMeta('daily', item.cat).name}</span>
-                  <span class="text-[10px] text-sage-muted">${escapeHtml(item.date)}</span>
-                </div>
-                <p class="text-xs font-bold text-cream">${escapeHtml(item.promptText)}</p>
-                <p class="text-xs text-sage-text"><strong class="text-lush-glow">${escapeHtml(getPartnerName('p1'))}:</strong> ${escapeHtml(item.p1)}</p>
-                <p class="text-xs text-sage-text"><strong class="text-coral">${escapeHtml(getPartnerName('p2'))}:</strong> ${escapeHtml(item.p2)}</p>
+      const pendingList = state.daily.pending || [];
+      const catchUpBannerHtml = pendingList.length > 0 ? `
+        <div class="card-cozy rounded-3xl p-4 space-y-3 border-coral/35">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-coral">Catch Up Queue</h3>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-coral text-forest-bg">${pendingList.length} waiting</span>
               </div>
-            `).join('')}
+              <p class="text-[11px] text-sage-text mt-0.5">Unfinished daily questions so neither of you misses out</p>
+            </div>
+            <button onclick="openHistoryFilter('catchup')" class="px-2.5 py-1.5 rounded-xl bg-forest-elevated border border-sage-border text-[11px] font-bold text-cream hover:bg-forest-hover shrink-0">View All</button>
           </div>
-        </details>
+          <div class="space-y-2.5">
+            ${pendingList.slice(0, 2).map(item => renderPendingDailyItem(item)).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      const historyHtml = state.daily.history.length > 0 ? `
+        <button onclick="openHistoryFilter('daily')" class="w-full card-cozy rounded-3xl p-4 flex items-center justify-between text-left hover:border-lush/40 transition">
+          <div>
+            <p class="text-xs font-bold text-lush-light">Past Unlocked Conversations (${state.daily.history.length})</p>
+            <p class="text-[11px] text-sage-text mt-0.5">Tap to reflect on all your answers in History</p>
+          </div>
+          <span class="text-sage-text text-sm font-bold">→</span>
+        </button>
       ` : '';
 
       return `
@@ -1834,6 +1878,7 @@
             </div>
           </div>
 
+          ${catchUpBannerHtml}
           ${historyHtml}
 
           <!-- 3. Special Dates Countdown (MIDDLE) -->
@@ -1843,6 +1888,83 @@
           ${renderDoodlePadCard()}
         </section>
       `;
+    }
+
+    function renderPendingDailyItem(item) {
+      const me = state.activePartner;
+      const other = getOtherPartner(me);
+      const myAns = (item.answers && item.answers[me]) || '';
+      const otherAns = (item.answers && item.answers[other]) || '';
+      const catMeta = getCategoryMeta('daily', item.cat);
+
+      return `
+        <div class="p-3.5 rounded-2xl bg-forest-elevated border border-sage-border space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${catMeta.badge}">${catMeta.name}</span>
+              <span class="text-[10px] font-semibold text-sage-muted">${escapeHtml(item.date)}</span>
+            </div>
+            <button onclick="dismissPendingDaily('${item.id}')" class="text-[10px] text-sage-muted hover:text-coral transition" title="Remove">Dismiss</button>
+          </div>
+          <p class="font-display font-semibold text-base text-cream leading-snug">${escapeHtml(item.promptText)}</p>
+          ${myAns ? `
+            <div class="p-2.5 rounded-xl bg-forest-card border border-sage-border space-y-1">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-lush-light">🔒 ${escapeHtml(getPartnerName(me))} answered • Waiting for ${escapeHtml(getPartnerName(other))}</p>
+              <p class="text-xs text-sage-text">${escapeHtml(myAns)}</p>
+            </div>
+          ` : `
+            <div class="space-y-2">
+              ${otherAns ? `<p class="text-[11px] font-semibold text-lush-glow">🔒 ${escapeHtml(getPartnerName(other))} already answered — add yours to unlock!</p>` : ''}
+              <textarea id="pendingInput_${item.id}" rows="2" placeholder="Type ${escapeHtml(getPartnerName(me))}'s answer to unlock..." class="w-full rounded-xl border border-sage-border bg-forest-card p-2.5 text-xs text-cream placeholder-sage-muted focus:outline-none focus:ring-2 focus:ring-lush resize-none"></textarea>
+              <button onclick="submitPendingDailyAnswer('${item.id}')" class="w-full py-2 rounded-xl bg-gradient-to-r from-lush to-lush-dark text-forest-bg text-xs font-extrabold shadow-sm active:scale-[0.99] transition">
+                Lock & Unlock Both 🔓
+              </button>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function submitPendingDailyAnswer(pendingId) {
+      const idx = (state.daily.pending || []).findIndex(i => i.id === pendingId);
+      if (idx < 0) return;
+      const input = document.getElementById(`pendingInput_${pendingId}`);
+      const val = (input?.value || '').trim();
+      if (!val) {
+        showToast('Write an answer first!');
+        return;
+      }
+      const item = state.daily.pending[idx];
+      if (!item.answers) item.answers = { p1: '', p2: '' };
+      item.answers[state.activePartner] = val;
+
+      if (item.answers.p1 && item.answers.p2) {
+        state.daily.history.unshift({
+          id: 'hist_' + Date.now(),
+          date: item.date,
+          promptId: item.promptId,
+          promptText: item.promptText,
+          cat: item.cat,
+          p1: item.answers.p1,
+          p2: item.answers.p2
+        });
+        state.daily.history = state.daily.history.slice(0, 200);
+        state.daily.pending.splice(idx, 1);
+        saveState();
+        renderAll();
+        showToast('Unlocked & saved to History! ✨');
+      } else {
+        saveState();
+        renderAll();
+        showToast('Answer locked! Waiting on your partner.');
+      }
+    }
+
+    function dismissPendingDaily(pendingId) {
+      state.daily.pending = (state.daily.pending || []).filter(i => i.id !== pendingId);
+      saveState();
+      renderAll();
+      showToast('Removed from Catch Up queue.');
     }
 
     function submitDailyAnswer() {
@@ -1879,16 +2001,33 @@
         showToast('Enable more categories in Settings for more prompts!');
         return;
       }
-      if (state.daily.answers.p1 && state.daily.answers.p2) {
+      const hasP1 = Boolean(state.daily.answers.p1 && state.daily.answers.p1.trim());
+      const hasP2 = Boolean(state.daily.answers.p2 && state.daily.answers.p2.trim());
+      if (hasP1 && hasP2) {
         const cur = getPromptById(state.daily.promptId);
         state.daily.history.unshift({
+          id: 'hist_' + Date.now(),
           date: state.daily.dateKey,
+          promptId: state.daily.promptId,
           promptText: cur.text,
           cat: cur.cat,
           p1: state.daily.answers.p1,
           p2: state.daily.answers.p2
         });
-        state.daily.history = state.daily.history.slice(0, 30);
+        state.daily.history = state.daily.history.slice(0, 200);
+      } else if (hasP1 || hasP2) {
+        // Save the half-answered question to Catch Up before loading a new one
+        const cur = getPromptById(state.daily.promptId);
+        state.daily.pending.unshift({
+          id: 'pend_' + Date.now(),
+          date: state.daily.dateKey,
+          promptId: state.daily.promptId,
+          promptText: cur.text,
+          cat: cur.cat,
+          answers: { p1: state.daily.answers.p1 || '', p2: state.daily.answers.p2 || '' }
+        });
+        state.daily.pending = state.daily.pending.slice(0, 50);
+        showToast('Previous answer saved to Catch Up!');
       }
       const others = pool.filter(p => p.id !== state.daily.promptId);
       const pick = others[Math.floor(Math.random() * others.length)];
@@ -2137,8 +2276,23 @@
     function castGameVote(choice) {
       state.game.votes[state.activePartner] = choice;
       if (state.game.votes.p1 && state.game.votes.p2) {
+        const likelyList = getFilteredLikelyPrompts();
+        const currentItem = likelyList[state.game.roundIndex % likelyList.length];
+        const matched = state.game.votes.p1 === state.game.votes.p2;
         state.game.played += 1;
-        if (state.game.votes.p1 === state.game.votes.p2) state.game.matches += 1;
+        if (matched) state.game.matches += 1;
+        if (!Array.isArray(state.game.history)) state.game.history = [];
+        state.game.history.unshift({
+          id: 'game_' + Date.now(),
+          date: getTodayKey(),
+          ts: Date.now(),
+          cat: currentItem.cat,
+          text: currentItem.text,
+          p1Vote: state.game.votes.p1,
+          p2Vote: state.game.votes.p2,
+          matched
+        });
+        state.game.history = state.game.history.slice(0, 200);
       }
       saveState();
       renderAll();
@@ -2311,6 +2465,15 @@
       for (let i = 0; i < count; i++) answers.push(tempQuizRatings[i] || 3);
       if (!state.quizzes.responses[packId]) state.quizzes.responses[packId] = { p1: null, p2: null };
       state.quizzes.responses[packId][state.activePartner] = answers;
+      if (
+        Array.isArray(state.quizzes.responses[packId].p1) &&
+        Array.isArray(state.quizzes.responses[packId].p2) &&
+        state.quizzes.responses[packId].p1.length === count &&
+        state.quizzes.responses[packId].p2.length === count
+      ) {
+        state.quizzes.responses[packId].completedDate = getTodayKey();
+        state.quizzes.responses[packId].completedTs = Date.now();
+      }
       tempQuizRatings = {};
       saveState();
       renderAll();
@@ -2318,52 +2481,385 @@
     }
 
     function resetQuizPack(packId) {
+      const existing = state.quizzes.responses[packId];
+      const pack = getAllQuizPacks().find(p => p.id === packId);
+      if (
+        existing &&
+        pack &&
+        Array.isArray(existing.p1) &&
+        Array.isArray(existing.p2) &&
+        existing.p1.length === pack.questions.length &&
+        existing.p2.length === pack.questions.length
+      ) {
+        // Archive the completed quiz before resetting so past results are never lost
+        if (!Array.isArray(state.quizzes.history)) state.quizzes.history = [];
+        state.quizzes.history.unshift({
+          id: 'qhist_' + Date.now(),
+          packId: pack.id,
+          title: pack.title,
+          date: existing.completedDate || getTodayKey(),
+          questions: [...pack.questions],
+          p1: [...existing.p1],
+          p2: [...existing.p2]
+        });
+        state.quizzes.history = state.quizzes.history.slice(0, 50);
+      }
       state.quizzes.responses[packId] = { p1: null, p2: null };
       tempQuizRatings = {};
       saveState();
       renderAll();
-      showToast('Quiz reset!');
+      showToast('Previous quiz archived to History — ready to retake!');
     }
 
     /*************************************************************************
-     * 12. TAB 5: SETTINGS, PACE CONTROL & PROMPT STUDIO
+     * 11B. TAB 4B: HISTORY & CATCH-UP HUB (REFLECT ON EVERYTHING TOGETHER)
      *************************************************************************/
-    function renderToggleSwitch(isOn, onClickStr) {
+    function openHistoryFilter(filter) {
+      state.historyFilter = filter;
+      state.activeTab = 'history';
+      saveState(false);
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setHistoryFilter(filter) {
+      state.historyFilter = filter;
+      saveState(false);
+      renderAll();
+    }
+
+    function getCompletedQuizRecords() {
+      const records = [];
+      const packs = getAllQuizPacks();
+      packs.forEach(pack => {
+        const resp = state.quizzes.responses[pack.id];
+        if (
+          resp &&
+          Array.isArray(resp.p1) &&
+          Array.isArray(resp.p2) &&
+          resp.p1.length === pack.questions.length &&
+          resp.p2.length === pack.questions.length
+        ) {
+          records.push({
+            id: 'curr_' + pack.id,
+            packId: pack.id,
+            title: pack.title,
+            date: resp.completedDate || 'Completed',
+            questions: pack.questions,
+            p1: resp.p1,
+            p2: resp.p2
+          });
+        }
+      });
+      (state.quizzes.history || []).forEach(h => records.push(h));
+      return records;
+    }
+
+    function renderHistoryTab() {
+      const f = state.historyFilter || 'all';
+      const pending = state.daily.pending || [];
+      const dailyHist = state.daily.history || [];
+      const quizHist = getCompletedQuizRecords();
+      const gameHist = state.game.history || [];
+      const doodleNotes = state.doodles.notes || [];
+      const pingHist = state.vibePings.history || [];
+
+      const pills = [
+        { id: 'all', label: 'All' },
+        { id: 'catchup', label: `Catch Up${pending.length ? ` (${pending.length})` : ''}`, accent: pending.length > 0 },
+        { id: 'daily', label: `Daily Qs (${dailyHist.length})` },
+        { id: 'quizzes', label: `Quizzes (${quizHist.length})` },
+        { id: 'games', label: `Games (${gameHist.length})` },
+        { id: 'notes', label: `Notes (${doodleNotes.length})` }
+      ];
+
+      const pillsHtml = pills.map(p => {
+        const active = f === p.id;
+        return `
+          <button onclick="setHistoryFilter('${p.id}')" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+            active
+              ? (p.accent ? 'bg-coral text-forest-bg font-bold shadow-sm' : 'bg-lush text-forest-bg font-bold shadow-sm')
+              : (p.accent ? 'bg-coral-soft border border-coral/35 text-coral font-bold' : 'bg-forest-card border border-sage-border text-sage-text')
+          }">${p.label}</button>
+        `;
+      }).join('');
+
+      let sectionsHtml = '';
+
+      // 1. Catch Up Section
+      if (f === 'all' || f === 'catchup') {
+        if (pending.length > 0) {
+          sectionsHtml += `
+            <div class="card-cozy rounded-3xl p-4 space-y-3 border-coral/35">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-coral">Waiting to Catch Up (${pending.length})</h3>
+                <span class="text-[10px] font-semibold text-sage-text">Tap to unlock</span>
+              </div>
+              <div class="space-y-3">
+                ${pending.map(item => renderPendingDailyItem(item)).join('')}
+              </div>
+            </div>
+          `;
+        } else if (f === 'catchup') {
+          sectionsHtml += `
+            <div class="card-cozy rounded-3xl p-6 text-center space-y-1.5">
+              <p class="text-2xl">✨</p>
+              <p class="font-display font-bold text-base text-cream">All caught up!</p>
+              <p class="text-xs text-sage-text">Any daily question that one of you answers while the other is busy will wait right here so you never miss it.</p>
+            </div>
+          `;
+        }
+      }
+
+      // 2. Unlocked Daily Questions
+      if (f === 'all' || f === 'daily') {
+        if (dailyHist.length > 0) {
+          sectionsHtml += `
+            <div class="space-y-2.5">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light px-1">Unlocked Daily Questions (${dailyHist.length})</h3>
+              ${dailyHist.map(item => `
+                <div class="card-cozy rounded-3xl p-4 space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full ${getCategoryMeta('daily', item.cat).badge}">${getCategoryMeta('daily', item.cat).name}</span>
+                    <span class="text-[10px] font-semibold text-sage-muted">${escapeHtml(item.date)}</span>
+                  </div>
+                  <p class="font-display font-semibold text-base text-cream leading-snug">${escapeHtml(item.promptText)}</p>
+                  <div class="space-y-2">
+                    <div class="p-3 rounded-2xl bg-lush/15 border border-lush/25 space-y-0.5">
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-lush-glow">${escapeHtml(getPartnerName('p1'))}</span>
+                      <p class="text-xs text-cream leading-relaxed">${escapeHtml(item.p1)}</p>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-coral-soft border border-coral/25 space-y-0.5">
+                      <span class="text-[10px] font-bold uppercase tracking-wider text-coral">${escapeHtml(getPartnerName('p2'))}</span>
+                      <p class="text-xs text-cream leading-relaxed">${escapeHtml(item.p2)}</p>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        } else if (f === 'daily') {
+          sectionsHtml += `
+            <div class="card-cozy rounded-3xl p-6 text-center space-y-1">
+              <p class="font-display font-bold text-base text-cream">No unlocked questions yet</p>
+              <p class="text-xs text-sage-text">Once you both answer a Daily Question and move to the next one, your conversation will be saved here forever.</p>
+            </div>
+          `;
+        }
+      }
+
+      // 3. Completed Alignment Quizzes
+      if (f === 'all' || f === 'quizzes') {
+        if (quizHist.length > 0) {
+          sectionsHtml += `
+            <div class="space-y-2.5">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light px-1">Completed Alignment Quizzes (${quizHist.length})</h3>
+              ${quizHist.map(qRec => {
+                let totalDiff = 0;
+                const maxDiff = qRec.questions.length * 4;
+                qRec.questions.forEach((_, i) => {
+                  totalDiff += Math.abs((qRec.p1[i] || 3) - (qRec.p2[i] || 3));
+                });
+                const pct = Math.round((1 - totalDiff / Math.max(maxDiff, 1)) * 100);
+                return `
+                  <details class="card-cozy rounded-3xl p-4">
+                    <summary class="cursor-pointer list-none flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <p class="font-display font-bold text-base text-cream truncate">${escapeHtml(qRec.title)}</p>
+                        <p class="text-[11px] text-sage-text">${escapeHtml(qRec.date)} • Tap to compare answers</p>
+                      </div>
+                      <span class="px-3 py-1 rounded-full bg-lush/20 border border-lush/30 text-lush-glow font-sans font-extrabold text-xs shrink-0">${pct}% Sync</span>
+                    </summary>
+                    <div class="mt-3 pt-3 border-t border-sage-border space-y-2">
+                      ${qRec.questions.map((stmt, idx) => `
+                        <div class="p-2.5 rounded-2xl bg-forest-elevated border border-sage-border space-y-1.5">
+                          <p class="text-xs font-semibold text-cream leading-snug">${escapeHtml(stmt)}</p>
+                          <div class="flex items-center justify-between text-[11px]">
+                            <span class="text-lush-glow font-bold">${escapeHtml(getPartnerName('p1'))}: ${qRec.p1[idx] || 3}/5</span>
+                            <span class="text-coral font-bold">${escapeHtml(getPartnerName('p2'))}: ${qRec.p2[idx] || 3}/5</span>
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </details>
+                `;
+              }).join('')}
+            </div>
+          `;
+        } else if (f === 'quizzes') {
+          sectionsHtml += `
+            <div class="card-cozy rounded-3xl p-6 text-center space-y-1">
+              <p class="font-display font-bold text-base text-cream">No completed quizzes yet</p>
+              <p class="text-xs text-sage-text">When you both finish an Alignment Quiz, your score and side-by-side answers will appear here.</p>
+            </div>
+          `;
+        }
+      }
+
+      // 4. Past Game Rounds ("Who's More Likely")
+      if (f === 'all' || f === 'games') {
+        if (gameHist.length > 0) {
+          sectionsHtml += `
+            <div class="space-y-2.5">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light px-1">Who's More Likely Rounds (${gameHist.length})</h3>
+              <div class="space-y-2">
+                ${gameHist.map(g => `
+                  <div class="card-cozy rounded-2xl p-3.5 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${getCategoryMeta('games', g.cat).badge}">${getCategoryMeta('games', g.cat).name}</span>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${g.matched ? 'bg-lush/20 text-lush-glow' : 'bg-coral-soft text-coral'}">${g.matched ? '✨ Match' : '😄 Split'}</span>
+                    </div>
+                    <p class="text-xs font-bold text-cream leading-snug">Who is more likely to ${escapeHtml(g.text.charAt(0).toLowerCase() + g.text.slice(1))}</p>
+                    <div class="flex items-center justify-between text-[11px] text-sage-text pt-0.5">
+                      <span><strong class="text-lush-glow">${escapeHtml(getPartnerName('p1'))}</strong> picked ${escapeHtml(getPartnerName(g.p1Vote))}</span>
+                      <span><strong class="text-coral">${escapeHtml(getPartnerName('p2'))}</strong> picked ${escapeHtml(getPartnerName(g.p2Vote))}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        } else if (f === 'games') {
+          sectionsHtml += `
+            <div class="card-cozy rounded-3xl p-6 text-center space-y-1">
+              <p class="font-display font-bold text-base text-cream">No completed game rounds yet</p>
+              <p class="text-xs text-sage-text">Every round of Who's More Likely that you both vote on will be logged here.</p>
+            </div>
+          `;
+        }
+      }
+
+      // 5. Saved Doodles & Pings
+      if (f === 'all' || f === 'notes') {
+        if (doodleNotes.length > 0 || pingHist.length > 0) {
+          sectionsHtml += `
+            <div class="card-cozy rounded-3xl p-4 space-y-3">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light">Saved Doodles & Pings</h3>
+              ${doodleNotes.length > 0 ? `
+                <div class="grid grid-cols-3 gap-2">
+                  ${doodleNotes.map(n => `
+                    <button onclick="openDoodlePreviewModal('${n.id}')" class="rounded-xl overflow-hidden border border-sage-border bg-[#12241D] text-left active:scale-95 transition">
+                      <img src="${n.dataUrl}" alt="Doodle" class="w-full h-16 object-cover block" />
+                      <div class="px-1.5 py-1 bg-forest-elevated text-[9px] font-bold text-lush-glow truncate">${escapeHtml(getPartnerName(n.from))}</div>
+                    </button>
+                  `).join('')}
+                </div>
+              ` : ''}
+              ${pingHist.length > 0 ? `
+                <div class="space-y-1.5 pt-1">
+                  ${pingHist.slice(0, 6).map(p => `
+                    <div class="flex items-center justify-between text-[11px] bg-forest-elevated rounded-xl px-2.5 py-1.5 text-sage-text">
+                      <span class="truncate"><strong class="text-cream">${escapeHtml(getPartnerName(p.from))}:</strong> ${escapeHtml(p.emoji)} ${escapeHtml(p.text)} ${p.hearted ? '❤️' : ''}</span>
+                      <span class="text-[10px] text-sage-muted shrink-0 ml-2">${formatRelativeTime(p.ts)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        } else if (f === 'notes') {
+          sectionsHtml += `
+            <div class="card-cozy rounded-3xl p-6 text-center space-y-1">
+              <p class="font-display font-bold text-base text-cream">No doodles or pings yet</p>
+              <p class="text-xs text-sage-text">Doodles and Vibe Pings you send from the Daily home screen will collect here.</p>
+            </div>
+          `;
+        }
+      }
+
+      if (!sectionsHtml) {
+        sectionsHtml = `
+          <div class="card-cozy rounded-3xl p-6 text-center space-y-2">
+            <p class="text-2xl">🌿</p>
+            <p class="font-display font-bold text-base text-cream">Your story starts here</p>
+            <p class="text-xs text-sage-text">As you answer Daily Questions, play games, take alignment quizzes, and leave doodles, everything will be saved here to look back on anytime.</p>
+          </div>
+        `;
+      }
+
       return `
-        <button type="button" onclick="${onClickStr}" class="w-12 h-7 rounded-full p-1 transition-colors duration-200 shrink-0 ${isOn ? 'bg-lush' : 'bg-forest-elevated border border-sage-border'}">
-          <div class="w-5 h-5 rounded-full bg-cream shadow-sm transform transition-transform duration-200 ${isOn ? 'translate-x-5' : 'translate-x-0'}"></div>
+        <section class="space-y-4">
+          <div>
+            <h2 class="font-display font-bold text-xl text-cream">Our History</h2>
+            <p class="text-xs text-sage-text">Catch up on missed questions & reflect on your journey</p>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2">
+            <div class="card-cozy rounded-2xl p-2.5 text-center">
+              <span class="font-display font-bold text-lg text-coral block leading-tight">${pending.length}</span>
+              <span class="text-[9px] font-bold uppercase tracking-wider text-sage-text">Catch Up</span>
+            </div>
+            <div class="card-cozy rounded-2xl p-2.5 text-center">
+              <span class="font-display font-bold text-lg text-lush-glow block leading-tight">${dailyHist.length}</span>
+              <span class="text-[9px] font-bold uppercase tracking-wider text-sage-text">Daily Qs</span>
+            </div>
+            <div class="card-cozy rounded-2xl p-2.5 text-center">
+              <span class="font-display font-bold text-lg text-cream block leading-tight">${quizHist.length}</span>
+              <span class="text-[9px] font-bold uppercase tracking-wider text-sage-text">Quizzes</span>
+            </div>
+            <div class="card-cozy rounded-2xl p-2.5 text-center">
+              <span class="font-display font-bold text-lg text-blush block leading-tight">${gameHist.length}</span>
+              <span class="text-[9px] font-bold uppercase tracking-wider text-sage-text">Games</span>
+            </div>
+          </div>
+
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+            ${pillsHtml}
+          </div>
+
+          <div class="space-y-4">
+            ${sectionsHtml}
+          </div>
+        </section>
+      `;
+    }
+
+    /*************************************************************************
+     * 12. TAB 5: SETTINGS & PACE CONTROL
+     *************************************************************************/
+    function renderToggleSwitch(isOn, onclickAttr) {
+      return `
+        <button type="button" onclick="${onclickAttr}" class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 ${isOn ? 'bg-lush' : 'bg-forest-deep border border-sage-border'}">
+          <span class="block w-5 h-5 rounded-full bg-cream shadow transition-transform ${isOn ? 'translate-x-5' : 'translate-x-0'}"></span>
         </button>
       `;
     }
 
     function renderSettingsTab() {
-      const allPrompts = getAllPrompts();
-      const homeFeatureItems = [
-        { id: 'vibePings', name: 'Vibe Pings ("Thinking of You")', desc: 'One-tap check-in strip at the top of Daily' },
-        { id: 'specialDates', name: 'Special Dates Countdown', desc: 'Upcoming date nights, trips, and milestones' },
-        { id: 'doodlePad', name: 'Shared Doodle Pad ("Leave a Note")', desc: 'Interactive drawing canvas at the bottom of Daily' }
+      const homeFeatureDefs = [
+        { id: 'vibePings', name: 'One-Tap Vibe Pings', desc: 'Quick "Thinking of you" pings at the top of Daily' },
+        { id: 'specialDates', name: 'Special Dates Countdown', desc: 'Countdown cards for upcoming dates & trips' },
+        { id: 'doodlePad', name: 'Shared Doodle Pad', desc: 'Draw & pin handwritten notes at the bottom of Daily' }
       ];
-      const moduleItems = [
-        { id: 'daily', name: 'Daily Questions', desc: 'One blind-reveal prompt per day' },
-        { id: 'decks', name: 'Conversation Decks', desc: 'Swipeable cards for dates & drives' },
-        { id: 'games', name: "Who's More Likely", desc: 'Playful blind voting rounds' },
+
+      const moduleDefs = [
+        { id: 'daily', name: 'Daily Questions', desc: 'Blind-reveal daily prompt & home screen' },
+        { id: 'decks', name: 'Conversation Decks', desc: 'Categorized cards for dinner or drives' },
+        { id: 'games', name: "Who's More Likely", desc: 'Playful blind-vote rounds' },
         { id: 'quizzes', name: 'Alignment Quizzes', desc: '1-to-5 scale compatibility check-ins' }
       ];
+
+      const allPrompts = getAllPrompts();
+      const catCounts = {};
+      allPrompts.forEach(p => { catCounts[p.cat] = (catCounts[p.cat] || 0) + 1; });
 
       return `
         <section class="space-y-5">
           <div>
             <h2 class="font-display font-bold text-xl text-cream">Settings & Pace Control</h2>
-            <p class="text-xs text-sage-text">Toggle features, modules, and categories on/off anytime</p>
+            <p class="text-xs text-sage-text">Toggle features, unlock categories when ready, or generate new prompts</p>
           </div>
 
           <!-- Home Screen Features -->
           <div class="card-cozy rounded-3xl p-5 space-y-3.5">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light">Home Screen Features</h3>
-            <div class="divide-y divide-sage-border">
-              ${homeFeatureItems.map(f => `
-                <div class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
-                  <div>
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light">Home Screen Features</h3>
+              <p class="text-[11px] text-sage-text">Toggle interactive widgets on the Daily tab</p>
+            </div>
+            <div class="space-y-3">
+              ${homeFeatureDefs.map(f => `
+                <div class="flex items-center justify-between gap-3">
+                  <div class="min-w-0">
                     <p class="text-sm font-bold text-cream">${f.name}</p>
                     <p class="text-[11px] text-sage-text">${f.desc}</p>
                   </div>
@@ -2373,13 +2869,16 @@
             </div>
           </div>
 
-          <!-- Core Modules -->
+          <!-- App Modules -->
           <div class="card-cozy rounded-3xl p-5 space-y-3.5">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light">Core Modules</h3>
-            <div class="divide-y divide-sage-border">
-              ${moduleItems.map(m => `
-                <div class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
-                  <div>
+            <div>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light">App Modules</h3>
+              <p class="text-[11px] text-sage-text">Hide tabs you aren't ready to use yet</p>
+            </div>
+            <div class="space-y-3">
+              ${moduleDefs.map(m => `
+                <div class="flex items-center justify-between gap-3">
+                  <div class="min-w-0">
                     <p class="text-sm font-bold text-cream">${m.name}</p>
                     <p class="text-[11px] text-sage-text">${m.desc}</p>
                   </div>
@@ -2389,29 +2888,26 @@
             </div>
           </div>
 
-          <!-- Question Categories -->
+          <!-- Prompt Categories -->
           <div class="card-cozy rounded-3xl p-5 space-y-3.5">
             <div>
               <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light">Question Categories</h3>
-              <p class="text-[11px] text-sage-text">Controls Daily Questions & Conversation Decks</p>
+              <p class="text-[11px] text-sage-text">Unlock deeper topics at your own pace</p>
             </div>
-            <div class="divide-y divide-sage-border">
-              ${Object.values(CATEGORIES).map(c => {
-                const count = allPrompts.filter(p => p.cat === c.id).length;
-                return `
-                  <div class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                      <div class="flex items-center gap-1.5 flex-wrap">
-                        <p class="text-sm font-bold text-cream">${c.name}</p>
-                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${c.badge}">${count}</span>
-                        ${c.unlockLabel ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blush-soft text-blush border border-blush/25">${c.unlockLabel}</span>` : ''}
-                      </div>
-                      <p class="text-[11px] text-sage-text mt-0.5">${c.desc}</p>
+            <div class="space-y-3">
+              ${Object.values(CATEGORIES).map(c => `
+                <div class="flex items-center justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <p class="text-sm font-bold text-cream">${c.name}</p>
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${c.badge}">${catCounts[c.id] || 0}</span>
+                      ${c.unlockLabel ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blush-soft text-blush">${c.unlockLabel}</span>` : ''}
                     </div>
-                    ${renderToggleSwitch(state.enabledCategories[c.id], `toggleCategory('${c.id}')`)}
+                    <p class="text-[11px] text-sage-text mt-0.5">${c.desc}</p>
                   </div>
-                `;
-              }).join('')}
+                  ${renderToggleSwitch(state.enabledCategories[c.id], `toggleCategory('${c.id}')`)}
+                </div>
+              `).join('')}
             </div>
           </div>
 
@@ -2421,64 +2917,68 @@
           <!-- Couple Profile & Privacy -->
           <div class="card-cozy rounded-3xl p-5 space-y-4">
             <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light">Couple Profile & Privacy</h3>
-            <div>
-              <label class="block text-xs font-semibold text-sage-text mb-1">App / Couple Title</label>
-              <input type="text" value="${escapeHtml(state.appTitle)}" onchange="updateProfileField('appTitle', this.value)" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2.5 text-sm text-cream focus:outline-none focus:ring-2 focus:ring-lush" />
-            </div>
-            <div class="grid grid-cols-2 gap-2.5">
+            <div class="space-y-3">
               <div>
-                <label class="block text-xs font-semibold text-sage-text mb-1">Partner 1 Name</label>
-                <input type="text" value="${escapeHtml(state.partners.p1)}" onchange="updateProfileField('p1', this.value)" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2.5 text-sm text-cream focus:outline-none focus:ring-2 focus:ring-lush" />
+                <label class="block text-xs font-semibold text-sage-text mb-1">App / Couple Title</label>
+                <input type="text" value="${escapeHtml(state.appTitle)}" onchange="updateProfileField('appTitle', this.value)" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2 text-sm text-cream focus:outline-none focus:ring-2 focus:ring-lush" />
               </div>
-              <div>
-                <label class="block text-xs font-semibold text-sage-text mb-1">Partner 2 Name</label>
-                <input type="text" value="${escapeHtml(state.partners.p2)}" onchange="updateProfileField('p2', this.value)" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2.5 text-sm text-cream focus:outline-none focus:ring-2 focus:ring-lush" />
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-semibold text-sage-text mb-1">Partner 1 Name</label>
+                  <input type="text" value="${escapeHtml(state.partners.p1)}" onchange="updateProfileField('p1', this.value)" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2 text-sm text-cream focus:outline-none focus:ring-2 focus:ring-lush" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-sage-text mb-1">Partner 2 Name</label>
+                  <input type="text" value="${escapeHtml(state.partners.p2)}" onchange="updateProfileField('p2', this.value)" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2 text-sm text-cream focus:outline-none focus:ring-2 focus:ring-lush" />
+                </div>
               </div>
+              <div class="pt-2 border-t border-sage-border flex items-center justify-between gap-3">
+                <div>
+                  <p class="text-sm font-bold text-cream">4-Digit Privacy PIN Lock</p>
+                  <p class="text-[11px] text-sage-text">Require a passcode when opening the app</p>
+                </div>
+                ${renderToggleSwitch(state.pinEnabled, 'togglePinLock()')}
+              </div>
+              ${state.pinEnabled ? `
+                <div class="flex gap-2">
+                  <input id="pinCodeInput" type="text" maxlength="4" inputmode="numeric" value="${escapeHtml(state.pinCode)}" placeholder="4 digits" class="flex-1 rounded-xl border border-sage-border bg-forest-elevated px-3 py-2 text-sm font-mono text-cream focus:outline-none focus:ring-2 focus:ring-lush" />
+                  <button onclick="savePinCode()" class="px-4 py-2 rounded-xl bg-lush text-forest-bg text-xs font-extrabold">Save PIN</button>
+                </div>
+              ` : ''}
             </div>
-            <div class="pt-2 border-t border-sage-border flex items-center justify-between">
-              <div>
-                <p class="text-sm font-bold text-cream">4-Digit Privacy PIN Lock</p>
-                <p class="text-[11px] text-sage-text">Require a passcode to open the app</p>
-              </div>
-              ${renderToggleSwitch(state.pinEnabled, 'togglePinLock()')}
-            </div>
-            ${state.pinEnabled ? `
-              <div class="flex items-center gap-2">
-                <input id="pinCodeInput" type="password" maxlength="4" inputmode="numeric" value="${escapeHtml(state.pinCode)}" placeholder="4 digits" class="flex-1 rounded-xl border border-sage-border bg-forest-elevated px-3 py-2 text-sm tracking-widest font-bold text-center text-cream focus:outline-none focus:ring-2 focus:ring-lush" />
-                <button onclick="savePinCode()" class="px-4 py-2 rounded-xl bg-lush text-forest-bg text-xs font-extrabold">Save PIN</button>
-              </div>
-            ` : ''}
           </div>
 
-          <!-- Optional Firebase Cloud Sync -->
-          <details class="card-cozy rounded-3xl p-5">
-            <summary class="text-xs font-extrabold uppercase tracking-wider text-lush-light cursor-pointer flex items-center justify-between list-none">
-              <span>Firebase Cloud Sync (Optional)</span>
-              <span class="text-sage-muted">▾</span>
-            </summary>
-            <div class="mt-3 space-y-3">
-              <p class="text-[11px] text-sage-text leading-relaxed">
-                Ready for live two-phone sync on GitHub Pages? Paste your free Firebase Web App config JSON and a shared Room Code below.
-              </p>
+          <!-- Cloud Sync (Firebase Firestore) -->
+          <div class="card-cozy rounded-3xl p-5 space-y-3.5">
+            <div class="flex items-center justify-between">
               <div>
-                <label class="block text-[11px] font-semibold text-sage-text mb-1">Shared Room Code</label>
-                <input id="fbRoomInput" type="text" value="${escapeHtml(state.firebase.roomCode)}" placeholder="e.g. DENVER-2026" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2 text-xs font-mono text-cream placeholder-sage-muted focus:outline-none focus:ring-2 focus:ring-lush" />
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-lush-light">Two-Phone Cloud Sync</h3>
+                <p class="text-[11px] text-sage-text">${state.firebase.enabled && firebaseDb ? `Connected live to Room ${escapeHtml(state.firebase.roomCode)}` : 'Offline / Local Mode'}</p>
               </div>
+              <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full ${state.firebase.enabled && firebaseDb ? 'bg-lush/20 text-lush-glow' : 'bg-coral-soft text-coral'}">
+                ${state.firebase.enabled && firebaseDb ? '● Live' : '● Local'}
+              </span>
+            </div>
+            <div class="space-y-2.5">
               <div>
-                <label class="block text-[11px] font-semibold text-sage-text mb-1">Firebase Config JSON</label>
-                <textarea id="fbConfigInput" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2 text-xs font-mono text-cream placeholder-sage-muted focus:outline-none focus:ring-2 focus:ring-lush">${escapeHtml(state.firebase.configJson)}</textarea>
+                <label class="block text-xs font-semibold text-sage-text mb-1">Shared Room Code</label>
+                <input id="fbRoomInput" type="text" value="${escapeHtml(state.firebase.roomCode || '')}" placeholder="e.g. 1201" class="w-full rounded-xl border border-sage-border bg-forest-elevated px-3 py-2 text-xs font-mono text-cream focus:outline-none focus:ring-2 focus:ring-lush" />
               </div>
+              <details>
+                <summary class="text-[11px] font-semibold text-sage-text hover:text-cream cursor-pointer list-none">▸ Advanced: Firebase Config JSON</summary>
+                <textarea id="fbConfigInput" rows="4" class="mt-2 w-full rounded-xl border border-sage-border bg-forest-elevated p-2.5 text-[11px] font-mono text-cream focus:outline-none focus:ring-2 focus:ring-lush">${escapeHtml(state.firebase.configJson || '')}</textarea>
+              </details>
               <div class="flex gap-2">
-                <button onclick="connectFirebase()" class="flex-1 py-2.5 rounded-xl bg-lush text-forest-bg text-xs font-extrabold">Save & Connect</button>
-                ${state.firebase.enabled ? `<button onclick="disconnectFirebase()" class="px-3.5 py-2.5 rounded-xl bg-coral-soft border border-coral/30 text-coral text-xs font-bold">Disconnect</button>` : ''}
+                <button onclick="connectFirebase()" class="flex-1 py-2.5 rounded-xl bg-lush text-forest-bg text-xs font-extrabold">Connect / Reconnect</button>
+                ${state.firebase.enabled ? `<button onclick="disconnectFirebase()" class="px-4 py-2.5 rounded-xl bg-forest-elevated border border-sage-border text-sage-text text-xs font-bold">Go Local</button>` : ''}
               </div>
             </div>
-          </details>
+          </div>
 
           <!-- Reset Local Data -->
           <div class="text-center pb-2">
-            <button onclick="handleResetLocalData()" class="text-xs font-semibold ${resetConfirmArmed ? 'text-coral underline font-bold' : 'text-sage-muted hover:text-coral'}">
-              ${resetConfirmArmed ? 'Tap again to confirm resetting all local data' : 'Reset Local Data'}
+            <button onclick="handleResetLocalData()" class="px-4 py-2 rounded-xl text-xs font-bold transition ${resetConfirmArmed ? 'bg-coral text-forest-bg' : 'text-coral hover:bg-coral-soft'}">
+              ${resetConfirmArmed ? 'Tap Again to Confirm Local Reset' : 'Reset Local Data on This Phone'}
             </button>
           </div>
         </section>
@@ -3230,6 +3730,7 @@
             isRemoteUpdating = true;
             const localPartner = state.activePartner;
             const localTab = state.activeTab;
+            const localHistoryFilter = state.historyFilter;
             const localSubTab = state.studioSubTab;
             const localManageFilter = state.manageFilter;
             const localKey = state.ai.apiKey;
@@ -3240,6 +3741,7 @@
               ...remote,
               activePartner: localPartner,
               activeTab: localTab,
+              historyFilter: localHistoryFilter,
               studioSubTab: localSubTab,
               manageFilter: localManageFilter,
               firebase: localFb,
@@ -3271,6 +3773,7 @@
         // Keep personal device preferences strictly in localStorage
         delete payload.activePartner;
         delete payload.activeTab;
+        delete payload.historyFilter;
         delete payload.studioSubTab;
         delete payload.manageFilter;
         delete payload.firebase;
@@ -3299,6 +3802,8 @@
           main.innerHTML = renderGamesTab();
         } else if (state.activeTab === 'quizzes') {
           main.innerHTML = renderQuizzesTab();
+        } else if (state.activeTab === 'history') {
+          main.innerHTML = renderHistoryTab();
         } else {
           main.innerHTML = renderSettingsTab();
         }
